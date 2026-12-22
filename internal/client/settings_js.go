@@ -9,18 +9,21 @@ import (
 	"syscall/js"
 )
 
-// readTrack descarga una pista del servidor.
-func readTrack(name string) ([]byte, error) {
-	r, err := http.Get(js.Global().Get("location").Get("origin").String() + "/music/" + name + ".ogg")
+// readAsset descarga un archivo de sonido del servidor.
+func readAsset(path string) ([]byte, error) {
+	r, err := http.Get(js.Global().Get("location").Get("origin").String() + "/" + path)
 	if err != nil {
 		return nil, err
 	}
 	defer r.Body.Close()
 	if r.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %s", name, r.Status)
+		return nil, fmt.Errorf("%s: %s", path, r.Status)
 	}
 	return io.ReadAll(r.Body)
 }
+
+func readTrack(name string) ([]byte, error)  { return readAsset("music/" + name + ".ogg") }
+func readEffect(name string) ([]byte, error) { return readAsset("sfx/" + name + ".ogg") }
 
 // Los botones de silencio se recuerdan en el navegador (salvo en modo privado).
 func loadMute(what string) (off bool) {

@@ -2,8 +2,10 @@ package client
 
 import (
 	"bytes"
+	"io"
 	"log"
 	"math"
+	"math/rand"
 
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/audio/vorbis"
@@ -21,15 +23,35 @@ type speaker struct {
 	musicOff   bool
 	effectsOff bool
 
-	tracks  map[string]*audio.Player
-	loaded  chan track
-	playing string  // pista que suena
-	volume  float64 // de 0 a 1, para fundir una pista con otra
+	tracks    map[string]*audio.Player
+	loaded    chan track
+	loadedSFX chan sfx
+	playing   string // pista que suena
+	paused    bool
+	lastShout int
 }
 
 type track struct {
 	name   string
 	player *audio.Player
+}
+
+type sfx struct {
+	name string
+	pcm  []byte
+}
+
+var shoutPool = []string{
+	"shout1", "shout2", "shout3", "shout4",
+	"shout5", "shout6", "shout7", "shout8",
+}
+
+var effectNames = []string{
+	"jump", "break", "dig", "place", "pick", "eat", "slip", "swing",
+	"blowgun", "hit", "crit", "kill", "ouch", "boom", "dash", "stomp",
+	"roar", "coco", "peanut", "pine", "level", "down", "revive",
+	"shout1", "shout2", "shout3", "shout4",
+	"shout5", "shout6", "shout7", "shout8",
 }
 
 const musicVolume = 0.45
@@ -38,13 +60,37 @@ func newSpeaker() *speaker {
 	s := &speaker{
 		ctx: audio.NewContext(sound.Rate * 2), effects: map[string][]byte{},
 		tracks: map[string]*audio.Player{}, loaded: make(chan track, 8),
+		loadedSFX: make(chan sfx, len(effectNames)), lastShout: -1,
 	}
 	for name, wave := range sound.Effects() {
 		s.effects[name] = sound.PCM(wave)
 	}
 	s.musicOff, s.effectsOff = loadMute("music"), loadMute("effects")
+	go s.loadEffects(effectNames...)
 	go s.load("selva1", "combate", "cueva", "selva2")
 	return s
+}
+
+// loadEffects carga los efectos OGG en segundo plano; mientras llegan suenan los de respaldo.
+func (s *speaker) loadEffects(names ...string) {
+	for _, name := range names {
+		raw, err := readEffect(name)
+		if err != nil {
+			log.Print("efecto ", name, ": ", err)
+			continue
+		}
+		ogg, err := vorbis.DecodeWithSampleRate(sound.Rate*2, bytes.NewReader(raw))
+		if err != nil {
+			log.Print("efecto ", name, ": ", err)
+			continue
+		}
+		pcm, err := io.ReadAll(ogg)
+		if err != nil {
+			log.Print("efecto ", name, ": ", err)
+			continue
+		}
+		s.loadedSFX <- sfx{name, pcm}
+	}
 }
 
 // load trae las pistas de una en una; el juego no espera por ellas.
@@ -60,48 +106,73 @@ func (s *speaker) load(names ...string) {
 			log.Print("música ", name, ": ", err)
 			continue
 		}
-		if p, err := s.ctx.NewPlayer(audio.NewInfiniteLoop(ogg, ogg.Length())); err == nil {
+		if p, err := s.ctx.NewPlayer(ogg); err == nil {
 			s.loaded <- track{name, p}
 		}
 	}
 }
 
-// update funde hacia la pista que pide el momento. Se llama en cada tick.
+// update espera a que acabe la pista actual antes de cambiar a la siguiente.
 func (s *speaker) update(want string) {
-	select {
-	case t := <-s.loaded:
-		s.tracks[t.name] = t.player
-	default:
+	for loading := true; loading; {
+		select {
+		case e := <-s.loadedSFX:
+			s.effects[e.name] = e.pcm
+		default:
+			loading = false
+		}
 	}
-	if s.tracks[want] == nil {
-		want = s.playing // aún no ha llegado: sigue con la que suena
+	for loading := true; loading; {
+		select {
+		case t := <-s.loaded:
+			s.tracks[t.name] = t.player
+		default:
+			loading = false
+		}
 	}
-	const fade = 1.0 / (1.2 * sim.TickRate)
-	if want != s.playing {
-		if s.volume -= fade; s.volume > 0 && s.playing != "" {
-			s.tracks[s.playing].SetVolume(s.volume * musicVolume)
+	if s.musicOff {
+		if p := s.tracks[s.playing]; p != nil && p.IsPlaying() {
+			p.Pause()
+			s.paused = true
+		}
+		return
+	}
+	if s.paused {
+		s.paused = false
+		if p := s.tracks[s.playing]; p != nil {
+			p.SetVolume(musicVolume)
+			p.Play()
 			return
 		}
-		if p := s.tracks[s.playing]; p != nil {
-			p.Pause()
-		}
-		s.playing, s.volume = want, 0
 	}
-	p := s.tracks[s.playing]
+	if p := s.tracks[s.playing]; p != nil && p.IsPlaying() {
+		return // deja terminar la canción actual antes de cambiar
+	}
+	next := s.pickTrack(want)
+	p := s.tracks[next]
 	if p == nil {
 		return
 	}
-	if s.musicOff {
-		if p.IsPlaying() {
-			p.Pause()
+	s.playing = next
+	_ = p.Rewind()
+	p.SetVolume(musicVolume)
+	p.Play()
+}
+
+func (s *speaker) pickTrack(want string) string {
+	if want == "selva" {
+		if s.playing == "selva1" && s.tracks["selva2"] != nil {
+			return "selva2"
 		}
-		return
+		if s.tracks["selva1"] != nil {
+			return "selva1"
+		}
+		return "selva2"
 	}
-	s.volume = math.Min(1, s.volume+fade)
-	p.SetVolume(s.volume * musicVolume)
-	if !p.IsPlaying() {
-		p.Play()
+	if s.tracks[want] != nil {
+		return want
 	}
+	return s.playing
 }
 
 func (s *speaker) toggleMusic() {
@@ -109,8 +180,7 @@ func (s *speaker) toggleMusic() {
 	saveMute("music", s.musicOff)
 }
 
-// mood elige la pista: combate si hay enemigos encima, cueva bajo tierra, y en la
-// superficie dos que se van turnando.
+// mood elige el ambiente: combate si hay enemigos cerca, cueva bajo tierra, o selva en la superficie.
 func (g *Game) mood() string {
 	me := g.net.Me
 	cx, cy := me.Center()
@@ -126,10 +196,7 @@ func (g *Game) mood() string {
 	if x := world.ToTile(cx); g.net.World.In(x, 0) && world.ToTile(cy) > g.net.World.Surface[x]+5 {
 		return "cueva"
 	}
-	if g.ticks/(150*sim.TickRate)%2 == 1 {
-		return "selva2"
-	}
-	return "selva1"
+	return "selva"
 }
 
 func (s *speaker) toggleEffects() {
@@ -138,12 +205,41 @@ func (s *speaker) toggleEffects() {
 }
 
 func (s *speaker) play(name string, vol float64) {
-	if s.effectsOff || vol < 0.03 || s.effects[name] == nil {
+	if s.effectsOff || vol < 0.03 {
+		return
+	}
+	if name == "shout" {
+		name = s.pickShout()
+	}
+	if s.effects[name] == nil {
 		return
 	}
 	p := s.ctx.NewPlayerFromBytes(s.effects[name])
 	p.SetVolume(math.Min(1, vol) * 0.6)
 	p.Play()
+}
+
+func (s *speaker) pickShout() string {
+	var ready []int
+	for i, k := range shoutPool {
+		if s.effects[k] != nil {
+			ready = append(ready, i)
+		}
+	}
+	if len(ready) == 0 {
+		return "shout"
+	}
+	pick := ready[rand.Intn(len(ready))]
+	if len(ready) > 1 && pick == s.lastShout {
+		for i, idx := range ready {
+			if idx == pick {
+				pick = ready[(i+1+rand.Intn(len(ready)-1))%len(ready)]
+				break
+			}
+		}
+	}
+	s.lastShout = pick
+	return shoutPool[pick]
 }
 
 // ears recuerda cómo estaba cada mono para notar los cambios.
@@ -202,6 +298,9 @@ func (g *Game) listen(monkeys []proto.View) {
 		fruit += me.Blocks[t]
 	}
 	if g.ears.views != nil {
+		if me.BreakProgress > 0 && me.BreakProgress < 1 && g.ticks%12 == 0 {
+			g.audio.play("dig", 0.45)
+		}
 		if fruit > g.ears.fruit {
 			g.audio.play("pick", 0.8)
 		}
