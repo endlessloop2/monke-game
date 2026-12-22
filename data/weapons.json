@@ -1,0 +1,8 @@
+[
+  {"id": "stick",   "name": "Palo",           "damage": 12, "cooldown": 0.38, "range": 34},
+  {"id": "blowgun", "name": "Cerbatana",      "level": 2, "damage": 9,  "cooldown": 0.45, "speed": 400, "gravity": 60,  "life": 1.2},
+  {"id": "coconut", "name": "Coco explosivo", "damage": 38, "cooldown": 0.80, "speed": 290, "gravity": 520, "life": 1.6, "blast": 46, "ammo": true},
+  {"id": "cocogun", "name": "Coco-pistola",   "level": 3, "damage": 7,  "cooldown": 0.62, "speed": 460, "gravity": 130, "life": 1.1, "burst": 3, "sound": "coco"},
+  {"id": "peanut",  "name": "Escopeta de cacahuetes", "level": 5, "damage": 5, "cooldown": 0.95, "speed": 430, "gravity": 90, "life": 0.32, "pellets": 7, "spread": 0.55, "recoil": 170, "sound": "peanut"},
+  {"id": "pine",    "name": "Bazuca de piña", "level": 8, "damage": 60, "cooldown": 1.50, "speed": 340, "gravity": 160, "life": 2.0, "blast": 66, "recoil": 260, "ammo": true, "sound": "pine"}
+]

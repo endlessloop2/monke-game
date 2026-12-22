@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Monke</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14210f; overflow: hidden; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { touch-action: none; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px;
+    align-items: center; justify-content: center; color: #ffd23f; font: 20px monospace; text-align: center; }
+  h1 { margin: 0; font-size: 48px; }
+  input, button { font: inherit; padding: 12px 18px; border-radius: 8px; border: 2px solid #ffd23f; }
+  input:not([type=radio]) { background: #22361a; color: #fff; text-align: center; user-select: text; -webkit-user-select: text; }
+  fieldset { border: 0; padding: 0; display: flex; gap: 12px; justify-content: center; }
+  legend { padding-bottom: 8px; }
+  fieldset label { border: 2px solid #4b6b38; border-radius: 8px; padding: 10px; width: 190px; cursor: pointer; }
+  fieldset label:has(:checked) { border-color: #ffd23f; background: #22361a; }
+  fieldset small { display: block; margin-top: 6px; font-size: 13px; color: #cfe3bd; }
+  button { background: #ffd23f; color: #14210f; cursor: pointer; }
+</style>
+<form id="start">
+  <h1>MONKE</h1>
+  <label for="name">¿Cómo se llama tu mono?</label>
+  <input id="name" maxlength="12" required autocomplete="off">
+  <fieldset>
+    <legend>Elige especie</legend>
+    <label><input type="radio" name="species" value="gibon" checked> <b>Gibón</b><small>Ágil. Se balancea como nadie y pega más cuanto más rápido va.</small></label>
+    <label><input type="radio" name="species" value="gorila"> <b>Gorila</b><small>Lento pero durísimo. Golpes enormes.</small></label>
+  </fieldset>
+  <button>¡A la selva!</button>
+  <div id="msg" role="status"></div>
+</form>
+<script src="wasm_exec.js"></script>
+<script>
+  // Única pieza de JavaScript: pide el nombre y carga el juego.
+  const start = document.getElementById("start"), input = document.getElementById("name"), msg = document.getElementById("msg");
+  try { input.value = localStorage.getItem("monkeName") || ""; } catch {}
+  try { start.species.value = localStorage.getItem("monkeSpecies") || "gibon"; } catch {}
+  addEventListener("contextmenu", e => e.preventDefault()); // el botón derecho coloca bloques
+  start.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) return;
+    start.querySelector("button").disabled = true;
+    try { localStorage.setItem("monkeName", name); } catch {}
+    window.monkeName = name;
+    window.monkeSpecies = start.species.value;
+    try { localStorage.setItem("monkeSpecies", window.monkeSpecies); } catch {}
+    if (matchMedia("(pointer: coarse)").matches) document.documentElement.requestFullscreen?.().catch(() => {});
+    msg.textContent = "Pelando la banana…";
+    try {
+      const go = new Go();
+      const r = await WebAssembly.instantiateStreaming(fetch("monke.wasm"), go.importObject);
+      start.remove();
+      await go.run(r.instance);
+    } catch (err) {
+      msg.textContent = "No se pudo cargar el juego: " + err.message;
+      document.body.append(start);
+    }
+  });
+</script>
+</html>

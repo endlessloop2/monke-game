@@ -1,0 +1,14 @@
+[
+  {"id": "dash",   "species": "gibon",  "active": true, "level": 2, "max": 3, "cooldown": 5,  "base": 16, "rank": 9,   "short": "Lanza",   "name": "Lanzamiento",       "desc": "Sales disparado hacia donde apuntas y golpeas a quien cruces."},
+  {"id": "fan",    "species": "gibon",  "active": true, "level": 4, "max": 3, "cooldown": 8,  "base": 9,  "rank": 4,   "short": "Dardos",  "name": "Lluvia de dardos",  "desc": "Un abanico de dardos. Cada rango añade dos."},
+  {"id": "dawn",   "species": "gibon",  "active": true, "level": 7, "max": 3, "cooldown": 25, "base": 20, "rank": 15,  "short": "Alba",    "name": "Canto del alba",    "desc": "Cura y da turbo a los monos cercanos, tú incluido."},
+  {"id": "stomp",  "species": "gorila", "active": true, "level": 2, "max": 3, "cooldown": 7,  "base": 18, "rank": 10,  "short": "Pisotón", "name": "Pisotón",           "desc": "Daña y aturde a los enemigos de alrededor."},
+  {"id": "chest",  "species": "gorila", "active": true, "level": 4, "max": 3, "cooldown": 18, "base": 4,  "rank": 2,   "short": "Pecho",   "name": "Golpes de pecho",   "desc": "Da escudo unos segundos a los monos cercanos, tú incluido."},
+  {"id": "rage",   "species": "gorila", "active": true, "level": 7, "max": 3, "cooldown": 30, "base": 6,  "rank": 2,   "short": "Furia",   "name": "Furia plateada",    "desc": "Durante unos segundos pegas un 60 % más y nada te empuja."},
+  {"id": "tough",  "level": 2, "max": 3, "rank": 0.08, "name": "Piel dura",          "desc": "Recibes un 8 % menos de daño por rango."},
+  {"id": "crit",   "level": 3, "max": 3, "rank": 0.07, "name": "Golpe crítico",      "desc": "Por rango, un 7 % de opciones de hacer el doble de daño."},
+  {"id": "luck",   "level": 3, "max": 3, "rank": 0.05, "name": "Buscador",           "desc": "Los enemigos sueltan armas más a menudo."},
+  {"id": "belly",  "level": 4, "max": 3, "rank": 0.25, "name": "Estómago de hierro", "desc": "Las bananas curan y duran un 25 % más por rango."},
+  {"id": "double", "level": 5, "max": 1, "rank": 1,    "name": "Doble salto",        "desc": "Salta otra vez en el aire."},
+  {"id": "regen",  "level": 6, "max": 3, "rank": 0.8,  "name": "Sangre joven",       "desc": "Te curas poco a poco, incluso peleando."}
+]

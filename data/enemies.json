@@ -1,0 +1,5 @@
+[
+  {"id": "snake", "name": "Serpiente", "hp": 28, "damage": 8,  "xp": 8,  "speed": 38,  "w": 18, "h": 8},
+  {"id": "bat",   "name": "Murciélago", "hp": 18, "damage": 6,  "xp": 7,  "speed": 85,  "w": 12, "h": 10},
+  {"id": "boar",  "name": "Jabalí",    "hp": 65, "damage": 16, "xp": 20, "speed": 155, "w": 22, "h": 14}
+]

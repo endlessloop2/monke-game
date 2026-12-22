@@ -1,0 +1,108 @@
+# 🐒 Monke
+
+RPG cooperativo de monos en un mundo de bloques 2D, para jugar con amigos desde el navegador, la tablet o Linux.
+Trepa, balancéate en lianas, come bananas con superpoderes y dispara cocos.
+
+*Co-op 2D block-world monkey RPG written in Go. Runs in the browser (WebAssembly) and natively on Linux. The game is in Spanish.*
+
+![Combate en la selva](docs/combate.png)
+
+| Habilidades | Tablet |
+|---|---|
+| ![Panel de habilidades](docs/habilidades.png) | ![Mandos táctiles](docs/tablet.png) |
+
+## Qué tiene
+
+- **Mundo de bloques** generado, con cuevas, árboles y lianas: todo se rompe y se coloca.
+- **Multijugador** hasta 8, con partida guardada y reconexión automática.
+- **Dos especies:** gibón (ágil, pega más cuanto más rápido va) y gorila (lento y durísimo).
+- **Doce habilidades**, niveles, mejoras y bestiario.
+- **Seis armas** con rarezas, entre ellas coco-pistola, escopeta de cacahuetes y bazuca de piña.
+- **Enemigos con nivel** y versiones de élite. Resbalan con las cáscaras de banana, igual que tus amigos.
+
+## Jugar
+
+Necesitas [Go](https://go.dev/dl/) (la versión de `go.mod` o posterior) y `make`.
+
+```sh
+make play   # en este equipo: http://127.0.0.1:8080
+make host   # también para tablet y amigos de tu red; la terminal muestra las direcciones
+```
+
+Versión nativa en Kubuntu, Ubuntu o Debian:
+
+```sh
+make deps   # una sola vez: bibliotecas gráficas (pide sudo)
+make run    # en solitario
+go run ./cmd/monke -servidor 192.168.1.20:8080 -nombre Ana -especie gorila   # partida de un amigo
+```
+
+> **Aviso:** no hay contraseñas. Cualquiera que llegue al servidor puede entrar, y quien use tu nombre lleva tu
+> mono. Está pensado para una red de confianza, no para abrirlo a internet.
+
+La partida se guarda cada 10 segundos y al cerrar con Ctrl+C, en `partida.db` (`solo.db` la nativa).
+
+## Controles
+
+| Tecla | Acción |
+|---|---|
+| A/D o flechas | moverse; en una liana, balancearse |
+| Espacio | saltar (desde una liana, con impulso) |
+| W/S | trepar por troncos, lianas y hojas; S baja de una copa |
+| Clic izquierdo / derecho | golpear y romper / colocar |
+| F, R | atacar hacia el ratón, cambiar de arma |
+| Z, X, C | habilidades activas |
+| E | comer banana, o revivir con ella a un amigo caído |
+| Tab | panel: mejoras, armas, habilidades y bestiario |
+| 1-0 o rueda | elegir |
+| Q | gritar |
+| M, N | silenciar música, silenciar sonidos |
+| H, F11, Intro | ayuda, pantalla completa, consola |
+
+En tablet, los mandos aparecen al tocar la pantalla, y el panel se abre tocando la barra de vida.
+
+**Bananas:** roja = turbo, azul = salto lunar, verde = escudo, dorada = todo. Curan y dejan cáscara.
+
+## Consola
+
+Se escribe en la terminal del servidor o, dentro del juego, con Intro (solo desde el mismo equipo que el servidor).
+
+| Orden | Qué hace |
+|---|---|
+| `spawn [nombre]` | lleva a todos, o a uno, al inicio |
+| `traer <nombre>` | lleva a todos con ese jugador |
+| `curar [nombre]` | vida completa, y levanta a los caídos |
+| `dar <nombre> <cosa> [cantidad]` | por ejemplo, `dar Ana coco 10` |
+| `nivel <nombre> <número>` | cambia el nivel y devuelve sus puntos |
+| `reiniciar <nombre>` | progreso a cero |
+| `limpiar` | quita los enemigos |
+| `enemigo <tipo> <nombre> [nivel] [elite]` | hace aparecer uno junto a un jugador |
+| `mundo nuevo [semilla]` | mundo desde cero; antes guarda una copia del anterior |
+| `decir`, `jugadores`, `expulsar`, `guardar`, `ayuda` | |
+
+## Meter mano al código
+
+Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habilidades, enemigos y bloques). Sin programar.
+
+| Carpeta | Qué hay |
+|---|---|
+| `internal/world` | bloques y generación del mundo |
+| `internal/sim` | reglas del juego; las usan igual servidor y cliente |
+| `internal/server` | partida, guardado y consola |
+| `internal/netplay`, `internal/proto` | red del cliente y mensajes |
+| `internal/client` | dibujo, teclado, ratón, táctil y audio |
+| `internal/sound`, `assets` | efectos generados y música |
+| `cmd/monke`, `cmd/server` | el juego y el servidor |
+
+`make test` pasa las pruebas. Más en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Próximamente
+
+- Aldea en el árbol, misiones y el primer jefe: el Jaguar Sombra.
+- Más biomas, especies y armas.
+- Mutaciones para los monos, y manías y defectos para los enemigos.
+- En broma (o no), un cliente para Wii con homebrew.
+
+## Licencia
+
+Código bajo [MIT](LICENSE). Música CC0; autores en [CREDITS.md](CREDITS.md).

@@ -1,0 +1,17 @@
+{
+  "hp": 100,
+  "run_speed": 130,
+  "ground_accel": 1100,
+  "air_accel": 700,
+  "jump_speed": 285,
+  "gravity": 820,
+  "max_fall": 420,
+  "climb_speed": 95,
+  "reach": 80,
+  "swing_push": 520,
+  "buff_seconds": 12,
+  "turbo": 1.7,
+  "moon_gravity": 0.45,
+  "slip_speed": 260,
+  "slip_seconds": 0.9
+}

@@ -1,0 +1,15 @@
+[
+  {"id": "grass",   "name": "Hierba",  "color": "#6b4a2f", "hardness": 0.35, "solid": true,  "drops": "dirt"},
+  {"id": "dirt",    "name": "Tierra",  "color": "#6b4a2f", "hardness": 0.30, "solid": true,  "drops": "dirt"},
+  {"id": "stone",   "name": "Piedra",  "color": "#6f7480", "hardness": 0.80, "solid": true,  "drops": "stone"},
+  {"id": "trunk",   "name": "Tronco",  "color": "#7d5530", "hardness": 0.50, "climbable": true, "drops": "trunk"},
+  {"id": "leaves",  "name": "Hojas",   "color": "#3f8f3a", "hardness": 0.12, "climbable": true, "drops": "leaves"},
+  {"id": "vine",    "name": "Liana",   "color": "#58b04a", "hardness": 0.12, "climbable": true, "drops": "vine"},
+  {"id": "bedrock", "name": "Raíz eterna", "color": "#2c2433", "hardness": -1, "solid": true},
+  {"id": "banana_red",  "name": "Banana roja: turbo", "color": "#e2483d", "hardness": 0.05, "item": true, "drops": "banana_red"},
+  {"id": "banana_blue", "name": "Banana azul: salto lunar", "color": "#4aa8ff", "hardness": 0.05, "item": true, "drops": "banana_blue"},
+  {"id": "banana_gold", "name": "Banana dorada: todo a la vez", "color": "#ffd23f", "hardness": 0.05, "item": true, "drops": "banana_gold"},
+  {"id": "peel",    "name": "Cáscara", "color": "#e8c93a", "hardness": 0.05, "item": true},
+  {"id": "banana_green", "name": "Banana verde: escudo", "color": "#6fd04a", "hardness": 0.05, "item": true, "drops": "banana_green"},
+  {"id": "coconut", "name": "Coco", "color": "#6e4526", "hardness": 0.05, "item": true, "drops": "coconut"}
+]
