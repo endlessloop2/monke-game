@@ -1,4 +1,4 @@
-// Package sound genera los efectos por código. La música está en assets/music.
+// Package sound genera efectos de respaldo por código. La música y los efectos CC0 están en assets.
 package sound
 
 import (
@@ -12,25 +12,29 @@ const Rate = 22050
 // Effects son los efectos, por nombre.
 func Effects() map[string][]float64 {
 	return map[string][]float64{
-		"jump":   sweep(0.16, 260, 560, 0.25, 0),
-		"break":  noise(0.10, 0.35, 0.35),
-		"place":  mix(sweep(0.08, 190, 110, 0.4, 0), noise(0.04, 0.2, 0.5)),
-		"pick":   join(sweep(0.06, 700, 700, 0.2, 0), sweep(0.09, 1050, 1050, 0.2, 0)),
-		"eat":    join(noise(0.07, 0.3, 0.6), silence(0.05), noise(0.07, 0.3, 0.6), silence(0.04), sweep(0.18, 420, 880, 0.22, 0)),
-		"slip":   sweep(0.55, 1300, 220, 0.25, 9),
-		"swing":  noise(0.09, 0.18, 0.15),
-		"hit":    mix(sweep(0.09, 320, 120, 0.4, 0), noise(0.06, 0.25, 0.5)),
-		"ouch":   sweep(0.22, 520, 180, 0.35, 30),
-		"boom":   mix(noise(0.7, 0.8, 0.06), sweep(0.5, 120, 35, 0.6, 0)),
-		"crit":   join(sweep(0.05, 900, 1300, 0.4, 0), sweep(0.1, 500, 200, 0.4, 0)),
-		"dash":   mix(sweep(0.22, 300, 1100, 0.2, 0), noise(0.22, 0.25, 0.3)),
-		"stomp":  mix(sweep(0.35, 95, 38, 0.8, 0), noise(0.25, 0.4, 0.1)),
-		"roar":   mix(sweep(0.6, 190, 130, 0.5, 14), noise(0.5, 0.2, 0.12)),
-		"coco":   mix(sweep(0.08, 420, 190, 0.5, 0), noise(0.03, 0.3, 0.7)),
-		"peanut": mix(noise(0.16, 0.6, 0.4), sweep(0.1, 260, 90, 0.4, 0)),
-		"pine":   mix(noise(0.3, 0.5, 0.15), sweep(0.28, 180, 60, 0.5, 0)),
-		"level":  join(sweep(0.1, 523, 523, 0.25, 0), sweep(0.1, 659, 659, 0.25, 0), sweep(0.1, 784, 784, 0.25, 0), sweep(0.3, 1047, 1047, 0.25, 0)),
-		"down":   sweep(0.9, 440, 90, 0.35, 6),
+		"jump":    sweep(0.16, 260, 560, 0.25, 0),
+		"break":   noise(0.10, 0.35, 0.35),
+		"dig":     noise(0.05, 0.22, 0.5),
+		"place":   mix(sweep(0.08, 190, 110, 0.4, 0), noise(0.04, 0.2, 0.5)),
+		"pick":    join(sweep(0.06, 700, 700, 0.2, 0), sweep(0.09, 1050, 1050, 0.2, 0)),
+		"eat":     join(noise(0.07, 0.3, 0.6), silence(0.05), noise(0.07, 0.3, 0.6), silence(0.04), sweep(0.18, 420, 880, 0.22, 0)),
+		"slip":    sweep(0.55, 1300, 220, 0.25, 9),
+		"swing":   noise(0.09, 0.18, 0.15),
+		"blowgun": mix(sweep(0.06, 520, 920, 0.3, 0), noise(0.04, 0.2, 0.6)),
+		"hit":     mix(sweep(0.09, 320, 120, 0.4, 0), noise(0.06, 0.25, 0.5)),
+		"kill":    mix(sweep(0.18, 480, 110, 0.35, 16), noise(0.1, 0.28, 0.4)),
+		"ouch":    sweep(0.22, 520, 180, 0.35, 30),
+		"boom":    mix(noise(0.7, 0.8, 0.06), sweep(0.5, 120, 35, 0.6, 0)),
+		"crit":    join(sweep(0.05, 900, 1300, 0.4, 0), sweep(0.1, 500, 200, 0.4, 0)),
+		"dash":    mix(sweep(0.22, 300, 1100, 0.2, 0), noise(0.22, 0.25, 0.3)),
+		"stomp":   mix(sweep(0.35, 95, 38, 0.8, 0), noise(0.25, 0.4, 0.1)),
+		"roar":    mix(sweep(0.6, 190, 130, 0.5, 14), noise(0.5, 0.2, 0.12)),
+		"coco":    mix(sweep(0.08, 420, 190, 0.5, 0), noise(0.03, 0.3, 0.7)),
+		"peanut":  mix(noise(0.16, 0.6, 0.4), sweep(0.1, 260, 90, 0.4, 0)),
+		"pine":    mix(noise(0.3, 0.5, 0.15), sweep(0.28, 180, 60, 0.5, 0)),
+		"level":   join(sweep(0.1, 523, 523, 0.25, 0), sweep(0.1, 659, 659, 0.25, 0), sweep(0.1, 784, 784, 0.25, 0), sweep(0.3, 1047, 1047, 0.25, 0)),
+		"down":    sweep(0.9, 440, 90, 0.35, 6),
+		"revive":  join(sweep(0.09, 440, 660, 0.28, 0), sweep(0.14, 660, 990, 0.28, 0)),
 		// «uh uh ah ah»
 		"shout": join(sweep(0.13, 300, 430, 0.4, 0), silence(0.05), sweep(0.13, 300, 430, 0.4, 0), silence(0.06),
 			sweep(0.16, 620, 900, 0.4, 25), silence(0.04), sweep(0.2, 620, 950, 0.4, 25)),

@@ -39,6 +39,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/ws", s)
 	mux.Handle("/music/", http.FileServerFS(assets.FS))
+	mux.Handle("/sfx/", http.FileServerFS(assets.FS))
 	mux.Handle("/", web(*dir))
 	h := &http.Server{Handler: mux}
 

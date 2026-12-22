@@ -128,6 +128,7 @@ func (a *Arena) revive(p *Player, in Input, all []*Player) {
 			f.Down, f.DownTime, f.HP, f.Inv = false, 0, f.MaxHP/2, 2
 			p.EatHeld = true
 			f.note("¡Una banana te ha devuelto a la vida!")
+			a.Events = append(a.Events, Event{Kind: "revive", X: math.Round(fx), Y: math.Round(fy)})
 			return
 		}
 	}
@@ -230,6 +231,9 @@ func (a *Arena) hit(e *Enemy, by *Player, dmg, push float64) {
 	e.VX, e.VY = push, -110
 	x, y := e.center()
 	a.Events = append(a.Events, Event{event, math.Round(x), math.Round(y), int(dmg)})
+	if e.HP <= 0 {
+		a.Events = append(a.Events, Event{Kind: "kill", X: math.Round(x), Y: math.Round(y)})
+	}
 	if e.HP > 0 || by == nil {
 		return
 	}
@@ -439,6 +443,7 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 		a.World.Set(x, y, world.Air)
 		e.Stun = 2.5
 		e.VY = -130
+		a.Events = append(a.Events, Event{Kind: "slip", X: math.Round(cx), Y: math.Round(cy)})
 	}
 
 	if e.Stun > 0 {
