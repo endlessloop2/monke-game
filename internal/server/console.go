@@ -21,7 +21,7 @@ nivel <nombre> <número>: cambia su nivel
 reiniciar <nombre>: su progreso vuelve a cero
 limpiar: quita todos los enemigos
 enemigo <serpiente|murcielago|jabali> <nombre> [nivel] [elite] [manía]: aparece junto a ese jugador
-  manías: explosivo, cobarde, furioso, ladron, doble o jefecillo
+  manías: explosivo, cobarde, furioso, ladron, doble o jefe
 dificultad [facil|normal|dificil|auto]: cómo salen los enemigos; auto se adapta a cómo les va
 mundo nuevo [semilla]: mundo desde cero; guarda antes una copia
 decir <texto>: aviso para todos

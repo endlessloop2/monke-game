@@ -110,7 +110,7 @@ Uno de cada cuatro enemigos tiene una manía, y los de élite siempre. Lo dice e
 | Furioso | herido, corre más y golpea también a los suyos |
 | Ladrón | te quita una banana y escapa; si lo tumbas, vuelve a ti |
 | Doble | al morir se parte en dos pequeños |
-| Jefecillo | al verte, llama a los que estén cerca |
+| Jefe | al verte, llama a los que estén cerca |
 
 ## Consola
 

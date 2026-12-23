@@ -4,5 +4,5 @@
   {"id": "furioso",   "name": "Furioso",   "color": "#ff6b5e", "at": 0.6, "speed": 1.5},
   {"id": "ladron",    "name": "Ladrón",    "color": "#c9a2ff", "speed": 2.2},
   {"id": "doble",     "name": "Doble",     "color": "#9be86b"},
-  {"id": "jefecillo", "name": "Jefecillo", "color": "#ffb3d9", "range": 340, "every": 8}
+  {"id": "jefe", "name": "Jefe", "color": "#ffb3d9", "range": 340, "every": 8}
 ]

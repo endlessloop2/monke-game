@@ -50,7 +50,7 @@ const (
 	Angry
 	Fleeing
 	Fused // muerto y a punto de reventar
-	Alert // lo ha llamado un jefecillo
+	Alert // lo ha llamado un jefe
 )
 
 const (
@@ -152,7 +152,7 @@ func (a *Arena) burn(e *Enemy, players []*Player) {
 	a.explode(&Shot{X: cx, Y: cy, damage: t.Damage * (1 + 0.22*float64(e.Level-1)), owner: e.killer}, t.Range, players)
 }
 
-// call pone en guardia a los enemigos cercanos cuando un jefecillo ve a un mono.
+// call pone en guardia a los enemigos cercanos cuando un jefe ve a un mono.
 func (a *Arena) call(e *Enemy, target *Player, d float64) {
 	if e.callIn = math.Max(0, e.callIn-dt); e.callIn > 0 || target == nil || d > 190 {
 		return
