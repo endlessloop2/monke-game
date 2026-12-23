@@ -491,7 +491,8 @@ func (g *Game) drawHUD(screen *ebiten.Image) {
 		"F: atacar    R: cambiar de arma    Tab: tu mono",
 		"Z, X, C: habilidades (se aprenden en Tab)",
 		"E: comer banana (¡ojo con la cáscara!)",
-		"1-0 o rueda: elegir    Q: gritar",
+		"Q: sonidos de mono, ¡UH UH AH AH!",
+		"1-0 o rueda: elegir",
 		"M: música    N: sonidos    F11: pantalla    H: ocultar",
 		"Intro: consola (solo en el equipo del servidor)",
 	}

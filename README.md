@@ -58,7 +58,7 @@ La partida se guarda cada 10 segundos y al cerrar con Ctrl+C, en `partida.db` (`
 | E | comer banana, o revivir con ella a un amigo caído |
 | Tab | panel: mejoras, armas, habilidades y bestiario |
 | 1-0 o rueda | elegir |
-| Q | gritar |
+| Q | sonidos de mono: ¡UH UH AH AH! |
 | M, N | silenciar música, silenciar sonidos |
 | H, F11, Intro | ayuda, pantalla completa, consola |
 
@@ -83,7 +83,7 @@ Los botones de pelea son como en Brawlhalla, y los gatillos quedan para los bloq
 | RB | atacar también, para no soltar la palanca derecha |
 | Cruceta izquierda / derecha | elegir en la barra |
 | Cruceta arriba / abajo | cambiar de arma / comer banana o revivir |
-| R3 (pulsar la palanca derecha) | gritar |
+| L3 o R3 (pulsar una palanca hacia dentro) | sonidos de mono: ¡UH UH AH AH! |
 | Start (☰) | panel: palanca o cruceta para moverse, A elige, LB y RB cambian de pestaña, B cierra |
 | Back (⧉) | mostrar u ocultar la ayuda |
 
