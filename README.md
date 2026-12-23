@@ -5,11 +5,13 @@ Trepa, balancéate en lianas, come bananas con superpoderes y dispara cocos.
 
 *Co-op 2D block-world monkey RPG written in Go. Runs in the browser (WebAssembly) and natively on Linux. The game is in Spanish.*
 
-![Combate en la selva](docs/combate.png)
+[![Lianas, cáscaras, un ladrón de bananas y explosiones en cadena](docs/demo.webp)](docs/demo.mp4)
 
-| Habilidades | Tablet |
-|---|---|
-| ![Panel de habilidades](docs/habilidades.png) | ![Mandos táctiles](docs/tablet.png) |
+**[▶ Ver la demo con sonido](docs/demo.mp4)** (39 segundos)
+
+| Combate | Habilidades | Tablet |
+|---|---|---|
+| ![Combate en la selva](docs/combate.png) | ![Panel de habilidades](docs/habilidades.png) | ![Mandos táctiles](docs/tablet.png) |
 
 ## Qué tiene
 
@@ -18,7 +20,9 @@ Trepa, balancéate en lianas, come bananas con superpoderes y dispara cocos.
 - **Dos especies:** gibón (ágil, pega más cuanto más rápido va) y gorila (lento y durísimo).
 - **Doce habilidades**, niveles, mejoras y bestiario.
 - **Seis armas** con rarezas, entre ellas coco-pistola, escopeta de cacahuetes y bazuca de piña.
-- **Enemigos con nivel** y versiones de élite. Resbalan con las cáscaras de banana, igual que tus amigos.
+- **Enemigos con nivel y manías:** explosivos, ladrones, cobardes... y versiones de élite. Resbalan con las cáscaras
+  de banana, igual que tus amigos.
+- **Dificultad** fija o que se adapta sola a cómo les va.
 - **Teclado y ratón, mando o táctil.** Se cambia de uno a otro sobre la marcha, sin configurar nada.
 
 ## Jugar
@@ -56,7 +60,7 @@ La partida se guarda cada 10 segundos y al cerrar con Ctrl+C, en `partida.db` (`
 | E | comer banana, o revivir con ella a un amigo caído |
 | Tab | panel: mejoras, armas, habilidades y bestiario |
 | 1-0 o rueda | elegir |
-| Q | gritar |
+| Q | sonidos de mono: ¡UH UH AH AH! |
 | M, N | silenciar música, silenciar sonidos |
 | H, F11, Intro | ayuda, pantalla completa, consola |
 
@@ -81,7 +85,7 @@ Los botones de pelea son como en Brawlhalla, y los gatillos quedan para los bloq
 | RB | atacar también, para no soltar la palanca derecha |
 | Cruceta izquierda / derecha | elegir en la barra |
 | Cruceta arriba / abajo | cambiar de arma / comer banana o revivir |
-| R3 (pulsar la palanca derecha) | gritar |
+| L3 o R3 (pulsar una palanca hacia dentro) | sonidos de mono: ¡UH UH AH AH! |
 | Start (☰) | panel: palanca o cruceta para moverse, A elige, LB y RB cambian de pestaña, B cierra |
 | Back (⧉) | mostrar u ocultar la ayuda |
 
@@ -94,6 +98,19 @@ Si no responde:
 - **En Linux**, `ls /dev/input/js*` debe mostrar un `js0` al conectarlo.
 
 La versión nativa también compila en Windows, sin `make`: `go run ./cmd/monke -servidor 192.168.1.20:8080 -nombre Ana`.
+
+## Enemigos con manías
+
+Uno de cada cuatro enemigos tiene una manía, y los de élite siempre. Lo dice el letrero que llevan encima.
+
+| Manía | Qué hace |
+|---|---|
+| Explosivo | al morir parpadea un momento y revienta: abre un cráter y daña a los demás enemigos, no a ti |
+| Cobarde | huye cuando le queda poca vida |
+| Furioso | herido, corre más y golpea también a los suyos |
+| Ladrón | te quita una banana y escapa; si lo tumbas, vuelve a ti |
+| Doble | al morir se parte en dos pequeños |
+| Jefe | al verte, llama a los que estén cerca |
 
 ## Consola
 
@@ -108,13 +125,17 @@ Se escribe en la terminal del servidor o, dentro del juego, con Intro (solo desd
 | `nivel <nombre> <número>` | cambia el nivel y devuelve sus puntos |
 | `reiniciar <nombre>` | progreso a cero |
 | `limpiar` | quita los enemigos |
-| `enemigo <tipo> <nombre> [nivel] [elite]` | hace aparecer uno junto a un jugador |
+| `enemigo <tipo> <nombre> [nivel] [elite] [manía]` | hace aparecer uno junto a un jugador, por ejemplo `enemigo jabali Ana 3 explosivo` |
+| `dificultad [facil\|normal\|dificil\|auto]` | cómo salen los enemigos; se guarda con la partida |
 | `mundo nuevo [semilla]` | mundo desde cero; antes guarda una copia del anterior |
 | `decir`, `jugadores`, `expulsar`, `guardar`, `ayuda` | |
 
+La dificultad empieza en `normal` y cambia la vida, el daño y cuántos enemigos salen con manías. En `auto` sube poco a
+poco al derrotar enemigos y baja cuando tumban a alguien.
+
 ## Meter mano al código
 
-Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habilidades, enemigos y bloques). Sin programar.
+Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habilidades, enemigos, manías, dificultad y bloques). Sin programar.
 
 | Carpeta | Qué hay |
 |---|---|
@@ -131,9 +152,9 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 
 ## Próximamente
 
-- Aldea en el árbol, misiones y el primer jefe: el Jaguar Sombra.
-- Más biomas, especies y armas.
-- Mutaciones para los monos, y manías y defectos para los enemigos.
+- Que cada enemigo pelee a su manera, y animales pacíficos que se pueden adoptar.
+- Altares con oleadas y cofres, noches peligrosas, un huerto y el primer jefe: el Jaguar Sombra.
+- Más adelante: una aldea en el árbol con misiones, más biomas, especies y armas, y mutaciones para los monos.
 - En broma (o no), un cliente para Wii con homebrew.
 
 ## Licencia

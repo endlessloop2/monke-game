@@ -24,6 +24,7 @@ const (
 	padRB    = ebiten.StandardGamepadButtonFrontTopRight
 	padLT    = ebiten.StandardGamepadButtonFrontBottomLeft
 	padRT    = ebiten.StandardGamepadButtonFrontBottomRight
+	padL3    = ebiten.StandardGamepadButtonLeftStick // pulsar la palanca
 	padR3    = ebiten.StandardGamepadButtonRightStick
 	padBack  = ebiten.StandardGamepadButtonCenterLeft
 	padStart = ebiten.StandardGamepadButtonCenterRight
@@ -41,7 +42,8 @@ var padHelp = []string{
 	"RT: romper    LT: colocar",
 	"Palanca der.: apuntar (RB ataca sin soltarla)",
 	"Cruceta a los lados: elegir    Arriba: arma",
-	"Cruceta abajo: comer banana    R3: gritar",
+	"Cruceta abajo: comer banana",
+	"Pulsa una palanca hacia dentro: ¡UH UH AH AH!",
 	"Start: tu mono    Back: ocultar",
 }
 
@@ -170,7 +172,7 @@ func (g *Game) applyPad(s padState, in *sim.Input) {
 	in.Down = in.Down || s.ly > 0.5
 	in.Jump = in.Jump || s.held[padA]
 	in.Eat = in.Eat || s.held[padDown]
-	in.Shout = in.Shout || s.held[padR3]
+	in.Shout = in.Shout || s.held[padL3] || s.held[padR3]
 	for i, b := range []ebiten.StandardGamepadButton{padY, padB, padLB} {
 		if s.hit[b] {
 			in.Skill = i + 1

@@ -49,6 +49,9 @@ func TestPadMovesAndActs(t *testing.T) {
 	if in := g.try(press(padA, padDown, padR3)); !in.Jump || !in.Eat || !in.Shout {
 		t.Errorf("saltar, comer y gritar: %+v", in)
 	}
+	if in := g.try(press(padL3)); !in.Shout {
+		t.Error("cualquiera de las dos palancas grita")
+	}
 	for i, b := range []ebiten.StandardGamepadButton{padY, padB, padLB} {
 		if in := g.try(press(b)); in.Skill != i+1 {
 			t.Errorf("habilidad %d: %+v", i+1, in)

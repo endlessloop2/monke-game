@@ -21,3 +21,9 @@ var Enemies []byte
 
 //go:embed skills.json
 var Skills []byte
+
+//go:embed traits.json
+var Traits []byte
+
+//go:embed difficulty.json
+var Difficulty []byte

@@ -150,8 +150,11 @@ func (g *Game) nearestFoe() (x, y, dist float64) {
 	dist = math.Inf(1)
 	cx, cy := g.net.Me.Center()
 	for _, e := range g.net.Enemies {
-		k := sim.EnemyKinds[e.Kind]
-		ex, ey := e.X+k.W/2, e.Y+k.H/2
+		if e.Mood == sim.Fused {
+			continue // ya está vencido
+		}
+		w, h := e.Size()
+		ex, ey := e.X+w/2, e.Y+h/2
 		if d := math.Hypot(ex-cx, ey-cy); d < min(dist, sight) && g.net.World.Clear(cx, cy, ex, e.Y+1) {
 			x, y, dist = ex, ey, d
 		}

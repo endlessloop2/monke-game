@@ -20,7 +20,9 @@ dar <nombre> <cosa> [cantidad]: coco, roja, azul, verde, dorada, tierra, piedra,
 nivel <nombre> <número>: cambia su nivel
 reiniciar <nombre>: su progreso vuelve a cero
 limpiar: quita todos los enemigos
-enemigo <serpiente|murcielago|jabali> <nombre> [nivel] [elite]: aparece junto a ese jugador
+enemigo <serpiente|murcielago|jabali> <nombre> [nivel] [elite] [manía]: aparece junto a ese jugador
+  manías: explosivo, cobarde, furioso, ladron, doble o jefe
+dificultad [facil|normal|dificil|auto]: cómo salen los enemigos; auto se adapta a cómo les va
 mundo nuevo [semilla]: mundo desde cero; guarda antes una copia
 decir <texto>: aviso para todos
 jugadores, expulsar <nombre>, guardar`
@@ -145,9 +147,34 @@ func (s *Server) command(cmd string, args []string) string {
 		}
 		c.player.Blocks[t] += n
 		return fmt.Sprintf("%s recibe %d de %s", c.name, n, what)
+	case "dificultad":
+		d := &s.arena.Difficulty
+		switch plain(rest) {
+		case "":
+			return "Dificultad: " + d.String()
+		case "facil":
+			*d = sim.Difficulty{Level: -1}
+		case "normal":
+			*d = sim.Difficulty{}
+		case "dificil":
+			*d = sim.Difficulty{Level: 1}
+		case "auto": // parte de donde estuviera
+			d.Auto = true
+		default:
+			return "Uso: dificultad [facil|normal|dificil|auto]"
+		}
+		return "Dificultad: " + d.String() + ". Vale para los enemigos que salgan desde ahora"
 	case "enemigo":
-		elite := len(args) > 0 && strings.EqualFold(args[len(args)-1], "elite")
-		if elite {
+		elite, trait := false, sim.NoTrait
+		for len(args) > 2 { // élite y manía, en cualquier orden
+			last := plain(args[len(args)-1])
+			if t := sim.TraitByID(last); t != sim.NoTrait {
+				trait = t
+			} else if last == "elite" {
+				elite = true
+			} else {
+				break
+			}
 			args = args[:len(args)-1]
 		}
 		level, args, ok := lastNumber(args)
@@ -155,19 +182,24 @@ func (s *Server) command(cmd string, args []string) string {
 			level = 1
 		}
 		if len(args) < 2 || level < 1 || level > 99 {
-			return "Uso: enemigo <tipo> <nombre> [nivel] [elite]"
+			return "Uso: enemigo <tipo> <nombre> [nivel] [elite] [manía]"
 		}
 		kind, known := beasts[strings.ToLower(args[0])]
 		c := s.find(strings.Join(args[1:], " "))
 		if !known || c == nil {
 			return "No conozco a ese enemigo o a ese jugador"
 		}
-		if !s.arena.Summon(kind, level, elite, c.player) {
+		if !s.arena.Summon(kind, level, elite, trait, c.player) {
 			return "No hay sitio junto a " + c.name
 		}
 		return "¡Ahí va!"
 	}
 	return "No conozco «" + cmd + "». Escribe «ayuda»"
+}
+
+// plain pasa a minúsculas y sin tildes, para no exigirlas.
+func plain(s string) string {
+	return strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u").Replace(strings.ToLower(s))
 }
 
 func unknown(name string) string { return "No está jugando nadie llamado «" + name + "»" }
@@ -228,7 +260,7 @@ func (s *Server) newWorld(args []string) string {
 	w := world.Generate(WorldW, WorldH, int64(seed))
 
 	s.mu.Lock()
-	s.world, s.arena = w, &sim.Arena{World: w, Rng: s.rng}
+	s.world, s.arena = w, &sim.Arena{World: w, Rng: s.rng, Difficulty: s.arena.Difficulty}
 	s.watch()
 	x, y := w.SpawnPixel(sim.PlayerW, sim.PlayerH)
 	for name, p := range s.saved {

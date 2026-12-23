@@ -98,6 +98,20 @@ type EnemyView struct {
 	Stun  bool    `json:"s,omitempty"`
 	Level int     `json:"lv"`
 	Elite bool    `json:"e,omitempty"`
+
+	Trait int        `json:"t,omitempty"` // manía, ver sim.Traits
+	Mood  int        `json:"m,omitempty"`
+	Small bool       `json:"sm,omitempty"`
+	Loot  world.Tile `json:"b,omitempty"` // banana que lleva robada
+}
+
+// Size es el tamaño de su caja en píxeles.
+func (e EnemyView) Size() (w, h float64) {
+	k := sim.EnemyKinds[e.Kind]
+	if e.Small {
+		return k.W * sim.SmallScale, k.H * sim.SmallScale
+	}
+	return k.W, k.H
 }
 
 type ShotView struct {
@@ -112,7 +126,8 @@ func round(v, scale float64) float64 { return math.Round(v*scale) / scale }
 
 func EnemyOf(e *sim.Enemy) EnemyView {
 	return EnemyView{e.ID, e.Kind, round(e.X, 10), round(e.Y, 10),
-		round(e.HP/e.MaxHP, 100), e.Left, e.Stun > 0, e.Level, e.Elite}
+		round(max(0, e.HP)/e.MaxHP, 100), e.Left, e.Stun > 0, e.Level, e.Elite,
+		e.Trait, e.Mood(), e.Small, e.Loot}
 }
 
 func ShotOf(s *sim.Shot) ShotView {

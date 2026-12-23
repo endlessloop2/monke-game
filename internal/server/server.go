@@ -88,6 +88,11 @@ func Start(path string, seed int64) (*Server, error) {
 		store.Close()
 		return nil, err
 	}
+	diff, err := store.Difficulty()
+	if err != nil {
+		store.Close()
+		return nil, err
+	}
 	if w == nil {
 		w = world.Generate(WorldW, WorldH, seed)
 	}
@@ -95,7 +100,7 @@ func Start(path string, seed int64) (*Server, error) {
 		world: w, saved: players, clients: map[int]*client{}, refused: map[string]time.Time{}, store: store, path: path,
 		rng: rand.New(rand.NewSource(time.Now().UnixNano())), stop: make(chan struct{}),
 	}
-	s.arena = &sim.Arena{World: w, Rng: s.rng}
+	s.arena = &sim.Arena{World: w, Rng: s.rng, Difficulty: diff}
 	s.watch()
 	if err := s.save(); err != nil {
 		store.Close()
@@ -147,9 +152,9 @@ func (s *Server) save() error {
 	for _, c := range s.clients {
 		s.saved[c.name] = *c.player
 	}
-	players := maps.Clone(s.saved)
+	players, diff := maps.Clone(s.saved), s.arena.Difficulty
 	s.mu.Unlock()
-	return s.store.Save(d, players)
+	return s.store.Save(d, players, diff)
 }
 
 func (s *Server) autosave() {
