@@ -5,11 +5,13 @@ Trepa, balancéate en lianas, come bananas con superpoderes y dispara cocos.
 
 *Co-op 2D block-world monkey RPG written in Go. Runs in the browser (WebAssembly) and natively on Linux. The game is in Spanish.*
 
-![Combate en la selva](docs/combate.png)
+[![Lianas, cáscaras, un ladrón de bananas y explosiones en cadena](docs/demo.webp)](docs/demo.mp4)
 
-| Habilidades | Tablet |
-|---|---|
-| ![Panel de habilidades](docs/habilidades.png) | ![Mandos táctiles](docs/tablet.png) |
+**[▶ Ver la demo con sonido](docs/demo.mp4)** (39 segundos)
+
+| Combate | Habilidades | Tablet |
+|---|---|---|
+| ![Combate en la selva](docs/combate.png) | ![Panel de habilidades](docs/habilidades.png) | ![Mandos táctiles](docs/tablet.png) |
 
 ## Qué tiene
 
