@@ -91,7 +91,8 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 | `internal/server` | partida, guardado y consola |
 | `internal/netplay`, `internal/proto` | red del cliente y mensajes |
 | `internal/client` | dibujo, teclado, ratón, táctil y audio |
-| `internal/sound`, `assets` | efectos generados y música |
+| `assets` | música y efectos de sonido |
+| `internal/sound` | efectos generados por código, de respaldo |
 | `cmd/monke`, `cmd/server` | el juego y el servidor |
 
 `make test` pasa las pruebas. Más en [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -105,4 +106,4 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 
 ## Licencia
 
-Código bajo [MIT](LICENSE). Música CC0; autores en [CREDITS.md](CREDITS.md).
+Código bajo [MIT](LICENSE). Música y efectos de sonido CC0; autores en [CREDITS.md](CREDITS.md).
