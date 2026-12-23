@@ -46,15 +46,15 @@ func TestPadMovesAndActs(t *testing.T) {
 	if in := g.try(padState{lx: -1, ly: -0.8}); !in.Left || !in.Up || in.Right || in.Down {
 		t.Errorf("palanca arriba a la izquierda: %+v", in)
 	}
-	if in := g.try(press(padA, padDown, padUp)); !in.Jump || !in.Eat || !in.Shout {
+	if in := g.try(press(padA, padDown, padR3)); !in.Jump || !in.Eat || !in.Shout {
 		t.Errorf("saltar, comer y gritar: %+v", in)
 	}
-	for i, b := range []ebiten.StandardGamepadButton{padX, padY, padB} {
+	for i, b := range []ebiten.StandardGamepadButton{padY, padB, padLB} {
 		if in := g.try(press(b)); in.Skill != i+1 {
 			t.Errorf("habilidad %d: %+v", i+1, in)
 		}
 	}
-	// Mantener B tras cerrar el panel con él no debe lanzar la tercera habilidad.
+	// Mantener B tras cerrar el panel con él no debe lanzar la segunda habilidad.
 	var held padState
 	held.held[padB] = true
 	if in := g.try(held); in.Skill != 0 {
@@ -64,22 +64,19 @@ func TestPadMovesAndActs(t *testing.T) {
 
 func TestPadHotbarAndWeapons(t *testing.T) {
 	g := padGame()
-	g.try(press(padLB))
+	g.try(press(padLeft))
 	if g.selected != len(hotbar)-1 {
-		t.Errorf("LB desde el primero: %d", g.selected)
+		t.Errorf("a la izquierda desde el primero: %d", g.selected)
 	}
-	g.try(press(padRB))
+	g.try(press(padRight))
 	if g.selected != 0 {
-		t.Errorf("RB desde el último: %d", g.selected)
+		t.Errorf("a la derecha desde el último: %d", g.selected)
 	}
 	g.net.Me.Weapons = [sim.NumWeapons]int{1, 0, 1, 0, 0, 1}
 	g.selected = 3
-	for _, step := range []struct {
-		b    ebiten.StandardGamepadButton
-		want int
-	}{{padRight, 2}, {padRight, 5}, {padRight, 0}, {padLeft, 5}, {padLeft, 2}} {
-		if g.try(press(step.b)); g.weapon != step.want || g.selected != 0 {
-			t.Errorf("arma %d y hueco %d; quería el arma %d", g.weapon, g.selected, step.want)
+	for _, want := range []int{2, 5, 0} {
+		if g.try(press(padUp)); g.weapon != want || g.selected != 3 {
+			t.Errorf("arma %d y hueco %d; quería el arma %d sin soltar el bloque", g.weapon, g.selected, want)
 		}
 	}
 }
@@ -97,12 +94,12 @@ func TestPadAims(t *testing.T) {
 		t.Errorf("sin ella, hacia donde se camina, en ocho direcciones: %v", a)
 	}
 	g.net.Me.FacingLeft = true
-	if a := angle(g.try(press(padRT))); !near(math.Abs(a), math.Pi) {
+	if a := angle(g.try(press(padX))); !near(math.Abs(a), math.Pi) {
 		t.Errorf("quieto, hacia donde se mira: %v", a)
 	}
 
 	g.net.Enemies = []proto.EnemyView{{Kind: sim.Boar, X: cx + 100, Y: cy - 7, HP: 1}}
-	if a := angle(g.try(press(padRT))); !near(a, 0) {
+	if a := angle(g.try(press(padX))); !near(a, 0) {
 		t.Errorf("con un enemigo a la vista, hacia él: %v", a)
 	}
 	if a := angle(g.try(padState{ry: -1})); !near(a, -math.Pi/2) {
@@ -110,17 +107,39 @@ func TestPadAims(t *testing.T) {
 	}
 }
 
-func TestPadDigsPlacesAndFights(t *testing.T) {
+func TestPadSplitsAttackAndDig(t *testing.T) {
 	g := padGame()
 	g.net.World.Set(22, 19, world.Dirt)
-	in := g.try(press(padRT))
-	if !in.Break || !in.Attack || in.TargetX != 22 || in.TargetY != 19 {
-		t.Errorf("con el palo, RT pega y rompe: %+v", in)
+	g.net.Me.Blocks[world.Dirt] = 3
+	for _, weapon := range []int{sim.Stick, sim.CocoGun} {
+		for _, slot := range []int{0, 1} {
+			g.weapon, g.selected = weapon, slot
+			for _, b := range []ebiten.StandardGamepadButton{padX, padRB} {
+				if in := g.try(press(b)); !in.Attack || in.Break || in.Place {
+					t.Errorf("arma %d, hueco %d: el botón %d solo ataca: %+v", weapon, slot, b, in)
+				}
+			}
+			if in := g.try(press(padRT)); in.Attack || !in.Break || in.TargetX != 22 || in.TargetY != 19 {
+				t.Errorf("arma %d, hueco %d: RT solo rompe: %+v", weapon, slot, in)
+			}
+		}
 	}
+
+	// Con un enemigo encima se apunta a él, pero RT sigue rompiendo lo de delante.
+	cx, cy := g.net.Me.Center()
+	g.net.Enemies = []proto.EnemyView{{Kind: sim.Snake, X: cx - 40, Y: cy, HP: 1}}
+	if in := g.try(press(padX, padRT)); !in.Attack || in.AimX >= int(cx) || in.TargetX != 22 {
+		t.Errorf("atacar detrás y romper delante a la vez: %+v", in)
+	}
+}
+
+func TestPadPlaces(t *testing.T) {
+	g := padGame()
+	g.net.World.Set(24, 19, world.Dirt)
 
 	g.selected = 1 // tierra
 	g.net.Me.Blocks[world.Dirt] = 3
-	in = g.try(press(padLT))
+	in := g.try(press(padLT))
 	if !in.Place || in.Block != world.Dirt || in.TargetX != 21 || in.TargetY != 19 {
 		t.Errorf("LT coloca en el primer hueco: %+v", in)
 	}
@@ -129,19 +148,9 @@ func TestPadDigsPlacesAndFights(t *testing.T) {
 	if in = g.try(held); in.Place {
 		t.Error("mantener LT no debe seguir colocando")
 	}
-	if in = g.try(press(padRT)); !in.Break || in.Attack {
-		t.Errorf("con un bloque elegido, RT solo rompe: %+v", in)
-	}
-
-	cx, cy := g.net.Me.Center()
-	g.net.Enemies = []proto.EnemyView{{Kind: sim.Snake, X: cx - 40, Y: cy, HP: 1}}
-	if in = g.try(press(padRT)); in.Break || !in.Attack || in.AimX >= int(cx) {
-		t.Errorf("con un enemigo encima, RT pelea: %+v", in)
-	}
-
-	g.net.Enemies, g.selected, g.weapon = nil, 0, sim.CocoGun
-	if in = g.try(press(padRT)); in.Break || !in.Attack || in.TargetX != -1 {
-		t.Errorf("un arma de disparo no rompe: %+v", in)
+	g.selected = 0 // el arma no se coloca, y LT no debe perder la casilla que se rompe
+	if in = g.try(press(padLT, padRT)); in.TargetX != 24 || in.TargetY != 19 {
+		t.Errorf("LT sin bloque elegido: %+v", in)
 	}
 }
 

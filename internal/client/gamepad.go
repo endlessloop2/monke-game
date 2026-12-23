@@ -11,8 +11,9 @@ import (
 	"monke/internal/world"
 )
 
-// Mando de tipo Xbox: palanca izquierda para moverse, derecha para apuntar. Toma el relevo
-// del teclado al usarlo y se lo devuelve al tocar una tecla, el ratón o la pantalla.
+// Mando de tipo Xbox, con los botones de pelea como en Brawlhalla: A salta, X ataca e Y, B
+// y LB lanzan las habilidades. Los gatillos son solo para los bloques. Toma el relevo del
+// teclado al usarlo y se lo devuelve al tocar una tecla, el ratón o la pantalla.
 
 const (
 	padA     = ebiten.StandardGamepadButtonRightBottom
@@ -23,6 +24,7 @@ const (
 	padRB    = ebiten.StandardGamepadButtonFrontTopRight
 	padLT    = ebiten.StandardGamepadButtonFrontBottomLeft
 	padRT    = ebiten.StandardGamepadButtonFrontBottomRight
+	padR3    = ebiten.StandardGamepadButtonRightStick
 	padBack  = ebiten.StandardGamepadButtonCenterLeft
 	padStart = ebiten.StandardGamepadButtonCenterRight
 	padUp    = ebiten.StandardGamepadButtonLeftTop
@@ -31,18 +33,15 @@ const (
 	padRight = ebiten.StandardGamepadButtonLeftRight
 )
 
-const (
-	deadZone = 0.3 // las palancas gastadas no vuelven del todo al centro
-	padMelee = 50  // con un enemigo a menos de esto, RT pelea en vez de picar
-)
+const deadZone = 0.3 // las palancas gastadas no vuelven del todo al centro
 
 var padHelp = []string{
 	"Palanca izq.: moverse y trepar    A: saltar",
-	"Palanca der.: apuntar (suelta, apunta sola)",
-	"RT: golpear y romper    LT: colocar",
-	"X, Y, B: habilidades (se aprenden en Start)",
-	"LB, RB: elegir    Cruceta a los lados: arma",
-	"Cruceta abajo: comer banana    Arriba: gritar",
+	"X: atacar    Y, B, LB: habilidades (ver Start)",
+	"RT: romper    LT: colocar",
+	"Palanca der.: apuntar (RB ataca sin soltarla)",
+	"Cruceta a los lados: elegir    Arriba: arma",
+	"Cruceta abajo: comer banana    R3: gritar",
 	"Start: tu mono    Back: ocultar",
 }
 
@@ -155,19 +154,14 @@ func (g *Game) applyPad(s padState, in *sim.Input) {
 	if s.hit[padBack] {
 		g.hideHelp = !g.hideHelp
 	}
-	if s.hit[padLB] {
+	if s.hit[padLeft] {
 		g.selected = (g.selected + len(hotbar) - 1) % len(hotbar)
 	}
-	if s.hit[padRB] {
+	if s.hit[padRight] {
 		g.selected = (g.selected + 1) % len(hotbar)
 	}
-	if s.hit[padLeft] {
-		g.selected = 0
-		g.cycleWeapon(-1)
-	}
-	if s.hit[padRight] {
-		g.selected = 0
-		g.cycleWeapon(1)
+	if s.hit[padUp] {
+		g.nextWeapon()
 	}
 
 	in.Left = in.Left || s.lx < -deadZone
@@ -176,8 +170,8 @@ func (g *Game) applyPad(s padState, in *sim.Input) {
 	in.Down = in.Down || s.ly > 0.5
 	in.Jump = in.Jump || s.held[padA]
 	in.Eat = in.Eat || s.held[padDown]
-	in.Shout = in.Shout || s.held[padUp]
-	for i, b := range []ebiten.StandardGamepadButton{padX, padY, padB} {
+	in.Shout = in.Shout || s.held[padR3]
+	for i, b := range []ebiten.StandardGamepadButton{padY, padB, padLB} {
 		if s.hit[b] {
 			in.Skill = i + 1
 		}
@@ -198,23 +192,17 @@ func (g *Game) applyPad(s padState, in *sim.Input) {
 	}
 	cx, cy := me.Center()
 	in.AimX, in.AimY = int(math.Round(cx+dx*100)), int(math.Round(cy+dy*100))
-	fx, fy, dist := g.nearestFoe()
-	if !g.pad.aiming && !math.IsInf(dist, 1) {
+	if fx, fy, dist := g.nearestFoe(); !g.pad.aiming && !math.IsInf(dist, 1) {
 		in.AimX, in.AimY = int(fx), int(fy)
 	}
 
-	// RT hace lo que el clic izquierdo, pero con un enemigo encima siempre pelea.
-	fight := dist < padMelee
-	digs := !fight && (g.selected != 0 || g.weapon == sim.Stick)
-	in.Attack = in.Attack || s.held[padRT] && (g.selected == 0 || fight)
-	in.Break = s.held[padRT] && digs
+	// Atacar y romper van por separado: con cualquier arma, y sin importar el hueco elegido.
+	in.Attack = in.Attack || s.held[padX] || s.held[padRB]
+	in.Break = s.held[padRT]
 	in.Place = s.hit[padLT] // uno por pulsación: el hueco elegido cambia al llenarlo
 
 	block := hotbar[g.selected]
-	placing := in.Place || block != world.Air && !block.Info().Item && !s.held[padRT]
-	if !placing && !digs {
-		return
-	}
+	placing := block != world.Air && !block.Info().Item && (in.Place || !in.Break)
 	if x, y, ok := me.Pick(g.net.World, dx, dy, block, placing); ok {
 		in.TargetX, in.TargetY, in.Block = x, y, block
 	}

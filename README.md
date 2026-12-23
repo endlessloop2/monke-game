@@ -67,18 +67,21 @@ En tablet, los mandos aparecen al tocar la pantalla, y el panel se abre tocando 
 ### Con mando
 
 Para mandos de tipo Xbox, por USB o Bluetooth. Conéctalo y pulsa un botón: la ayuda en pantalla cambia sola.
+Los botones de pelea son como en Brawlhalla, y los gatillos quedan para los bloques.
 
 | Mando | Acción |
 |---|---|
 | Palanca izquierda | moverse, trepar y balancearse |
-| Palanca derecha | apuntar; suelta, apunta al enemigo más cercano o hacia donde caminas |
 | A | saltar |
-| RT | golpear y romper; con un enemigo encima, solo golpea |
+| X | atacar |
+| Y, B, LB | habilidades activas |
+| RT | romper lo primero que haya hacia donde apuntas |
 | LT | colocar un bloque en el primer hueco hacia donde apuntas |
-| X, Y, B | habilidades activas |
-| LB, RB | elegir en la barra |
-| Cruceta izquierda / derecha | cambiar de arma |
-| Cruceta abajo / arriba | comer banana o revivir / gritar |
+| Palanca derecha | apuntar; suelta, atacas al enemigo más cercano o hacia donde caminas |
+| RB | atacar también, para no soltar la palanca derecha |
+| Cruceta izquierda / derecha | elegir en la barra |
+| Cruceta arriba / abajo | cambiar de arma / comer banana o revivir |
+| R3 (pulsar la palanca derecha) | gritar |
 | Start (☰) | panel: palanca o cruceta para moverse, A elige, LB y RB cambian de pestaña, B cierra |
 | Back (⧉) | mostrar u ocultar la ayuda |
 

@@ -116,15 +116,12 @@ func (g *Game) pickWeapon(i int) {
 	}
 }
 
-func (g *Game) nextWeapon() { g.cycleWeapon(1) }
-
-// cycleWeapon pasa a la siguiente arma que tengas, o a la anterior con step -1.
-func (g *Game) cycleWeapon(step int) {
+func (g *Game) nextWeapon() {
 	if g.net.Me == nil {
 		return
 	}
 	for i := 1; i <= sim.NumWeapons; i++ {
-		if n := (g.weapon + step*i + sim.NumWeapons*i) % sim.NumWeapons; g.net.Me.Weapons[n] > 0 {
+		if n := (g.weapon + i) % sim.NumWeapons; g.net.Me.Weapons[n] > 0 {
 			g.weapon = n
 			return
 		}
@@ -134,7 +131,7 @@ func (g *Game) cycleWeapon(step int) {
 // skillKeys son las teclas, o los botones del mando, de las habilidades activas.
 func (g *Game) skillKeys() [3]string {
 	if g.pad.on {
-		return [3]string{"X", "Y", "B"}
+		return [3]string{"Y", "B", "LB"}
 	}
 	return [3]string{"Z", "X", "C"}
 }
