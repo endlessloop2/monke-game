@@ -59,6 +59,19 @@ func TestCommands(t *testing.T) {
 			t.Error("no apareció el jabalí")
 		}
 	})
+	run("limpiar", "retirados")
+	run("enemigo jabalí Ana Bel 3 ladrón elite", "Ahí va")
+	run("enemigo serpiente Ana Bel doble", "Ahí va")
+	with(func() {
+		e := s.arena.Enemies
+		if len(e) < 2 || e[0].Trait != sim.Thief || !e[0].Elite || e[0].Level != 3 || e[1].Trait != sim.Double || e[1].Elite {
+			t.Error("no aparecieron con su manía")
+		}
+	})
+	run("dificultad", "normal")
+	run("dificultad imposible", "Uso")
+	run("dificultad Difícil", "difícil")
+	run("dificultad auto", "auto (ahora, difícil)")
 	run("reiniciar Ana Bel", "de cero")
 	with(func() {
 		if a.player.Level != 1 || a.player.Blocks[world.Coconut] != 0 {
@@ -69,6 +82,9 @@ func TestCommands(t *testing.T) {
 	run("mundo", "Uso")
 	run("mundo nuevo 99", "semilla 99")
 	with(func() {
+		if !s.arena.Difficulty.Auto || s.arena.Difficulty.Level != 1 {
+			t.Error("el mundo nuevo pierde la dificultad")
+		}
 		if s.world.Seed != 99 || s.arena.World != s.world || b.player.Level != 4 || b.player.Stuck(s.world) {
 			t.Error("mundo nuevo mal puesto")
 		}
@@ -80,4 +96,41 @@ func TestCommands(t *testing.T) {
 	}
 	run("expulsar Beto", "Expulsado")
 	run("guardar", "guardada")
+}
+
+func TestDifficultyIsSaved(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "p.db")
+	open := func() *Server {
+		t.Helper()
+		s, err := Start(path, 7)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	s := open()
+	s.Command("dificultad facil")
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s = open()
+	if out := s.Command("dificultad"); !strings.Contains(out, "fácil") {
+		t.Errorf("al volver: %q", out)
+	}
+	s.Close()
+
+	// Las partidas de antes no tienen esa tabla.
+	st, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.db.Exec(`DROP TABLE settings`); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	s = open()
+	defer s.Close()
+	if out := s.Command("dificultad"); !strings.Contains(out, "normal") {
+		t.Errorf("partida antigua: %q", out)
+	}
 }

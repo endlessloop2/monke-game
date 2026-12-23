@@ -44,11 +44,21 @@ type Enemy struct {
 	MaxHP  float64
 	damage float64
 	xp     int
+
+	W, H   float64
+	Trait  int        // ver Traits
+	Small  bool       // mitad de uno doble
+	Loot   world.Tile // banana robada
+	fuse   float64    // segundos hasta reventar, ya vencido
+	killer *Player
+	alert  float64 // segundos en guardia
+	callIn float64 // hasta poder llamar otra vez
+	bitten float64 // a salvo de otro golpe de un furioso
 }
 
 func (e *Enemy) kind() *EnemyKind { return &EnemyKinds[e.Kind] }
 
-func (e *Enemy) center() (x, y float64) { return e.X + e.kind().W/2, e.Y + e.kind().H/2 }
+func (e *Enemy) center() (x, y float64) { return e.X + e.W/2, e.Y + e.H/2 }
 
 // Shot es un dardo o un coco en el aire. X, Y es su centro.
 type Shot struct {
@@ -75,6 +85,9 @@ type Arena struct {
 	Rng     *rand.Rand
 	nextID  int
 	ticks   int
+
+	Difficulty Difficulty
+	crowd      int // cuántos juegan
 }
 
 const (
@@ -161,7 +174,7 @@ func (a *Arena) attack(p *Player, in Input) {
 		hx, hy := cx+dx*wp.Range*0.6, cy+dy*wp.Range*0.6
 		for _, e := range a.Enemies {
 			ex, ey := e.center()
-			reach := wp.Range*0.6 + (e.kind().W+e.kind().H)/4
+			reach := wp.Range*0.6 + (e.W+e.H)/4
 			if math.Hypot(ex-hx, ey-hy) < reach && a.sees(cx, cy, e) {
 				a.hit(e, p, dmg, math.Copysign(170, ex-cx))
 			}
@@ -233,6 +246,7 @@ func (a *Arena) hit(e *Enemy, by *Player, dmg, push float64) {
 	a.Events = append(a.Events, Event{event, math.Round(x), math.Round(y), int(dmg)})
 	if e.HP <= 0 {
 		a.Events = append(a.Events, Event{Kind: "kill", X: math.Round(x), Y: math.Round(y)})
+		a.die(e, by)
 	}
 	if e.HP > 0 || by == nil {
 		return
@@ -254,6 +268,7 @@ func (a *Arena) hit(e *Enemy, by *Player, dmg, push float64) {
 // Tick avanza enemigos y proyectiles 1/60 s.
 func (a *Arena) Tick(players []*Player) {
 	a.ticks++
+	a.crowd = len(players)
 	if a.ticks%TickRate == 0 {
 		for _, p := range players {
 			a.spawnNear(p, players)
@@ -265,6 +280,8 @@ func (a *Arena) Tick(players []*Player) {
 	for _, e := range a.Enemies {
 		if e.HP > 0 {
 			a.stepEnemy(e, players)
+		} else if e.fuse > 0 {
+			a.burn(e, players)
 		}
 	}
 
@@ -280,11 +297,13 @@ func (a *Arena) Tick(players []*Player) {
 	alive := a.Enemies[:0]
 	for _, e := range a.Enemies {
 		x, y := e.center()
-		if e.HP <= 0 {
+		if e.HP <= 0 && e.fuse == 0 {
 			for _, p := range players { // la experiencia es para todos los que andaban cerca
 				if dist(p, x, y) < 450 {
 					p.gainXP(e.xp)
-					p.countKill(e.Kind)
+					if !e.Small { // las mitades ya contaron enteras
+						p.countKill(e.Kind)
+					}
 				}
 			}
 			continue
@@ -353,21 +372,24 @@ func (a *Arena) spawnNear(p *Player, players []*Player) {
 		} else if !cave && r < 0.4 {
 			kind = Boar
 		}
-		e := a.Spawn(kind, float64(x*world.Size)+1, float64((y+1)*world.Size)-EnemyKinds[kind].H)
-		level := enemyLevel(a.World, x, y)
-		e.promote(level, level > 1 && a.Rng.Float64() < 0.09)
+		level, trait := enemyLevel(a.World, x, y), NoTrait
+		if a.Rng.Float64() < a.Difficulty.tuning().Traits {
+			trait = a.randomTrait()
+		}
+		a.place(kind, level, level > 1 && a.Rng.Float64() < 0.09, trait,
+			float64(x*world.Size)+1, float64((y+1)*world.Size)-EnemyKinds[kind].H)
 		return
 	}
 }
 
 // Summon pone un enemigo a unos pasos del jugador, si hay sitio.
-func (a *Arena) Summon(kind, level int, elite bool, p *Player) bool {
+func (a *Arena) Summon(kind, level int, elite bool, trait int, p *Player) bool {
 	k := EnemyKinds[kind]
 	for _, dx := range []float64{70, -70, 45, -45, 100, -100} {
 		x, y := p.X+dx, p.Y+PlayerH-k.H-2
 		cx, cy := p.Center()
 		if !a.blocked(x, y, k.W, k.H) && a.World.Clear(cx, cy, x+k.W/2, y+k.H/2) {
-			a.Spawn(kind, x, y).promote(level, elite)
+			a.place(kind, level, elite, trait, x, y)
 			return true
 		}
 	}
@@ -377,7 +399,7 @@ func (a *Arena) Summon(kind, level int, elite bool, p *Player) bool {
 // Spawn añade un enemigo con su esquina superior izquierda en x, y.
 func (a *Arena) Spawn(kind int, x, y float64) *Enemy {
 	a.nextID++
-	e := &Enemy{ID: a.nextID, Kind: kind, X: x, Y: y,
+	e := &Enemy{ID: a.nextID, Kind: kind, X: x, Y: y, W: EnemyKinds[kind].W, H: EnemyKinds[kind].H,
 		Left: a.Rng.Intn(2) == 0, phase: a.Rng.Float64() * 6}
 	e.promote(1, false)
 	a.Enemies = append(a.Enemies, e)
@@ -398,7 +420,6 @@ func (e *Enemy) promote(level int, elite bool) {
 }
 
 func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
-	k := e.kind()
 	cx, cy := e.center()
 	target, d := nearest(players, cx, cy, true)
 	dx, dy := 0.0, 0.0
@@ -406,9 +427,17 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 		tx, ty := target.Center()
 		dx, dy = tx-cx, ty-cy
 	}
+	if e.Mood() == Fleeing {
+		dx, dy = -dx, -dy
+	}
 	e.phase += dt
 	e.Stun = math.Max(0, e.Stun-dt)
 	e.dashed = math.Max(0, e.dashed-dt)
+	e.alert = math.Max(0, e.alert-dt)
+	e.bitten = math.Max(0, e.bitten-dt)
+	if e.Trait == Bossy && e.Stun == 0 {
+		a.call(e, target, d)
+	}
 
 	switch {
 	case e.Stun > 0:
@@ -416,9 +445,9 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 		e.VY += Monkey.Gravity * dt
 	case e.Kind == Bat:
 		vx, vy := 25*math.Cos(e.phase), 25*math.Sin(e.phase*2.3)
-		if d < 210 {
-			vx = dx/d*k.Speed + 30*math.Sin(e.phase*5)
-			vy = dy/d*k.Speed + 45*math.Cos(e.phase*7)
+		if d < 210 || e.alert > 0 && d < alertSight {
+			vx = dx/d*e.pace() + 30*math.Sin(e.phase*5)
+			vy = dy/d*e.pace() + 45*math.Cos(e.phase*7)
 		}
 		e.VX, e.VY = approach(e.VX, vx, 320*dt), approach(e.VY, vy, 320*dt)
 		if math.Abs(e.VX) > 5 {
@@ -431,7 +460,7 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 
 	hitX := a.slide(e)
 	if hitX && e.Stun == 0 && e.Kind != Bat {
-		if e.Grounded && !a.World.Solid(world.ToTile(e.ahead()), world.ToTile(e.Y+k.H-1)-1) {
+		if e.Grounded && !a.World.Solid(world.ToTile(e.ahead()), world.ToTile(e.Y+e.H-1)-1) {
 			e.VY = -240 // escalón de un bloque: lo salta
 		} else if e.Grounded {
 			e.Left = !e.Left
@@ -439,7 +468,7 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 	}
 
 	// Las cáscaras también tumban a los enemigos.
-	if x, y := world.ToTile(e.X+k.W/2), world.ToTile(e.Y+k.H-1); e.Grounded && e.Stun == 0 && a.World.At(x, y) == world.Peel {
+	if x, y := world.ToTile(e.X+e.W/2), world.ToTile(e.Y+e.H-1); e.Grounded && e.Stun == 0 && a.World.At(x, y) == world.Peel {
 		a.World.Set(x, y, world.Air)
 		e.Stun = 2.5
 		e.VY = -130
@@ -449,11 +478,18 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 	if e.Stun > 0 {
 		return
 	}
+	if e.Mood() == Angry {
+		a.brawl(e)
+	}
 	for _, p := range players {
-		if p.X < e.X+k.W && p.X+PlayerW > e.X && p.Y < e.Y+k.H && p.Y+PlayerH > e.Y {
-			if n := p.hurt(e.damage, e.X+k.W/2); n > 0 {
+		if p.X < e.X+e.W && p.X+PlayerW > e.X && p.Y < e.Y+e.H && p.Y+PlayerH > e.Y {
+			if n := p.hurt(e.damage, e.X+e.W/2); n > 0 {
 				px, py := p.Center()
 				a.Events = append(a.Events, Event{"ouch", math.Round(px), math.Round(py), int(n)})
+				e.steal(p)
+				if p.Down {
+					a.Difficulty.lost()
+				}
 			}
 		}
 	}
@@ -464,23 +500,28 @@ func (e *Enemy) ahead() float64 {
 	if e.Left {
 		return e.X - 2
 	}
-	return e.X + e.kind().W + 2
+	return e.X + e.W + 2
 }
 
 // walk mueve serpientes y jabalíes por el suelo.
 func (a *Arena) walk(e *Enemy, d, dx, dy float64) {
-	k := e.kind()
-	speed, sight := k.Speed, 110.0
+	speed, sight := e.pace(), 110.0
 	if e.Kind == Boar {
 		speed, sight = 35, 190
 	}
+	if e.alert > 0 {
+		sight = alertSight
+	}
 	chase := d < sight && math.Abs(dy) < 40
+	if e.Mood() == Fleeing {
+		chase = d < 300 // dx ya apunta al otro lado
+	}
 	if chase && math.Abs(dx) > 6 && e.Grounded {
 		e.Left = dx < 0
-		speed = k.Speed // el jabalí embiste
+		speed = e.pace() // el jabalí embiste
 	}
 	if e.Grounded && !chase {
-		x, y := world.ToTile(e.ahead()), world.ToTile(e.Y+k.H+1)
+		x, y := world.ToTile(e.ahead()), world.ToTile(e.Y+e.H+1)
 		if !a.World.Solid(x, y) && !a.World.Solid(x, y+1) {
 			e.Left = !e.Left // no se tira por un barranco
 		}
@@ -496,21 +537,20 @@ func (a *Arena) walk(e *Enemy, d, dx, dy float64) {
 
 // slide mueve al enemigo sin atravesar bloques; dice si chocó de lado.
 func (a *Arena) slide(e *Enemy) (hitX bool) {
-	k := e.kind()
 	old := e.X
 	e.X += e.VX * dt
-	if a.blocked(e.X, e.Y, k.W, k.H) {
+	if a.blocked(e.X, e.Y, e.W, e.H) {
 		e.X, e.VX, hitX = old, 0, true
 	}
 	old = e.Y
 	e.Y += e.VY * dt
 	e.Grounded = false
-	if a.blocked(e.X, e.Y, k.W, k.H) {
+	if a.blocked(e.X, e.Y, e.W, e.H) {
 		if e.VY > 0 {
 			e.Grounded = true
 			// pega los pies al borde del bloque
-			e.Y = math.Max(old, math.Floor((e.Y+k.H)/world.Size)*world.Size-k.H)
-			if a.blocked(e.X, e.Y, k.W, k.H) {
+			e.Y = math.Max(old, math.Floor((e.Y+e.H)/world.Size)*world.Size-e.H)
+			if a.blocked(e.X, e.Y, e.W, e.H) {
 				e.Y = old
 			}
 		} else {
@@ -544,8 +584,7 @@ func (a *Arena) stepShot(s *Shot, players []*Player) {
 		if impact {
 			break // la pared va antes que el enemigo que haya detrás
 		}
-		k := e.kind()
-		if e.HP > 0 && s.X > e.X-3 && s.X < e.X+k.W+3 && s.Y > e.Y-3 && s.Y < e.Y+k.H+3 {
+		if e.HP > 0 && s.X > e.X-3 && s.X < e.X+e.W+3 && s.Y > e.Y-3 && s.Y < e.Y+e.H+3 {
 			impact = true
 			if wp.Blast == 0 {
 				a.hit(e, s.owner, s.damage, math.Copysign(90, s.VX))

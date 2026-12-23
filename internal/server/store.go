@@ -24,7 +24,8 @@ func OpenStore(path string) (*Store, error) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`
 		CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY CHECK (id = 1), data BLOB NOT NULL);
-		CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KEY, data TEXT NOT NULL);`)
+		CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KEY, data TEXT NOT NULL);
+		CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, data TEXT NOT NULL);`)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -82,8 +83,21 @@ func (s *Store) Load() (*world.World, map[string]sim.Player, error) {
 	return w, players, rows.Err()
 }
 
+// Difficulty es la normal en partidas nuevas o de antes de que se pudiera elegir.
+func (s *Store) Difficulty() (d sim.Difficulty, err error) {
+	var data string
+	err = s.db.QueryRow(`SELECT data FROM settings WHERE key = 'difficulty'`).Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return d, nil
+	}
+	if err != nil {
+		return d, err
+	}
+	return d, json.Unmarshal([]byte(data), &d)
+}
+
 // Save lo escribe todo en una transacción: o se guarda entero o no cambia nada.
-func (s *Store) Save(d world.Dump, players map[string]sim.Player) error {
+func (s *Store) Save(d world.Dump, players map[string]sim.Player, diff sim.Difficulty) error {
 	var buf bytes.Buffer
 	zw := gzip.NewWriter(&buf)
 	if err := json.NewEncoder(zw).Encode(d); err != nil {
@@ -98,6 +112,13 @@ func (s *Store) Save(d world.Dump, players map[string]sim.Player) error {
 	}
 	defer tx.Rollback()
 	if _, err := tx.Exec(`INSERT OR REPLACE INTO world (id, data) VALUES (1, ?)`, buf.Bytes()); err != nil {
+		return err
+	}
+	data, err := json.Marshal(diff)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT OR REPLACE INTO settings (key, data) VALUES ('difficulty', ?)`, string(data)); err != nil {
 		return err
 	}
 	for name, p := range players {

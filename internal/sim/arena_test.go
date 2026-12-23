@@ -185,12 +185,12 @@ func TestArenaSoak(t *testing.T) {
 				t.Fatalf("semilla %d, tick %d: mono dentro de un bloque", seed, i)
 			}
 			for _, e := range a.Enemies {
-				if a.blocked(e.X, e.Y, e.kind().W, e.kind().H) {
+				if a.blocked(e.X, e.Y, e.W, e.H) {
 					t.Fatalf("semilla %d, tick %d: %s dentro de un bloque", seed, i, e.kind().Name)
 				}
 			}
 		}
-		if seen == 0 || seen > maxNear {
+		if seen == 0 || seen > 2*maxNear { // los dobles se parten al morir
 			t.Errorf("semilla %d: hasta %d enemigos", seed, seen)
 		}
 	}
