@@ -1,4 +1,4 @@
-// Package client dibuja el juego y lee teclado y ratón. Las reglas están en sim.
+// Package client dibuja el juego y lee teclado, ratón, dedos y mando. Las reglas están en sim.
 package client
 
 import (
@@ -41,6 +41,7 @@ type Game struct {
 	touchStart int
 	input      sim.Input
 	touch      touch
+	pad        pad
 
 	audio     *speaker
 	ears      ears
@@ -227,6 +228,7 @@ func (g *Game) readInput() sim.Input {
 	}
 	g.upgrade, g.learn, g.forget = 0, 0, false
 	g.readTouch(&in)
+	g.readPad(&in)
 	return in
 }
 

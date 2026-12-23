@@ -45,26 +45,13 @@ func (g *Game) boxes() []box {
 		px, py := g.panelPos()
 		out = append(out, box{px + panelW - 26, py, 26, 22, func() { g.panel = false }})
 		for i := range tabs {
-			out = append(out, box{px + 4 + float64(i)*tabW, py, tabW, 22, func() { g.tab = i }})
+			out = append(out, box{px + 4 + float64(i)*tabW, py, tabW, 22, func() { g.openTab(i) }})
 		}
-		switch g.tab {
-		case tabMonkey:
-			for i := range sim.Upgrades {
-				out = append(out, box{px, py + 56 + float64(i)*16, panelW, 16, func() { g.upgrade = i + 1 }})
+		out = append(out, g.items()...)
+		if g.tab == tabSkills && g.net.Me != nil { // tocar el nombre solo la explica
+			for i, id := range sim.SkillsOf(g.net.Me.Species) {
+				out = append(out, box{px, py + 40 + float64(i)*14, panelW - 44, 14, func() { g.skillInfo = id }})
 			}
-			for i := range sim.Weapons {
-				out = append(out, box{px + 6, py + 108 + float64(i)*16, panelW - 12, 16, func() { g.pickWeapon(i) }})
-			}
-		case tabSkills:
-			if g.net.Me != nil {
-				for i, id := range sim.SkillsOf(g.net.Me.Species) {
-					y := py + 40 + float64(i)*14
-					out = append(out,
-						box{px + panelW - 44, y, 44, 14, func() { g.skillInfo, g.learn = id, id+1 }},
-						box{px, y, panelW - 44, 14, func() { g.skillInfo = id }})
-				}
-			}
-			out = append(out, box{px + panelW - 104, py + 23, 100, 15, func() { g.forget = true }})
 		}
 		out = append(out, box{px, py, panelW, panelH, func() {}}) // tocar el fondo del panel no hace nada
 	}
@@ -73,6 +60,36 @@ func (g *Game) boxes() []box {
 		box{w - 50, 4, 46, 16, g.audio.toggleMusic},
 		box{w - 104, 4, 50, 16, g.audio.toggleEffects},
 		box{0, 0, 132, 32, func() { g.panel = !g.panel }})
+}
+
+// items son las acciones de la pestaña abierta, de arriba abajo. El mando las recorre.
+func (g *Game) items() (out []box) {
+	px, py := g.panelPos()
+	switch g.tab {
+	case tabMonkey:
+		for i := range sim.Upgrades {
+			out = append(out, box{px, py + 56 + float64(i)*16, panelW, 16, func() { g.upgrade = i + 1 }})
+		}
+		for i := range sim.Weapons {
+			out = append(out, box{px + 6, py + 108 + float64(i)*16, panelW - 12, 16, func() { g.pickWeapon(i) }})
+		}
+	case tabSkills:
+		out = append(out, box{px + panelW - 104, py + 23, 100, 15, func() { g.forget = true }})
+		if g.net.Me != nil {
+			for i, id := range sim.SkillsOf(g.net.Me.Species) {
+				out = append(out, box{px + panelW - 44, py + 40 + float64(i)*14, 44, 14,
+					func() { g.skillInfo, g.learn = id, id+1 }})
+			}
+		}
+	}
+	return out
+}
+
+func (g *Game) openTab(i int) {
+	g.tab, g.pad.focus = i, 0
+	if i == tabSkills {
+		g.pad.focus = 1 // en la primera habilidad, no en «Olvidar todas»
+	}
 }
 
 // press ejecuta la zona pulsada, si la hay.
@@ -99,16 +116,27 @@ func (g *Game) pickWeapon(i int) {
 	}
 }
 
-func (g *Game) nextWeapon() {
+func (g *Game) nextWeapon() { g.cycleWeapon(1) }
+
+// cycleWeapon pasa a la siguiente arma que tengas, o a la anterior con step -1.
+func (g *Game) cycleWeapon(step int) {
 	if g.net.Me == nil {
 		return
 	}
 	for i := 1; i <= sim.NumWeapons; i++ {
-		if n := (g.weapon + i) % sim.NumWeapons; g.net.Me.Weapons[n] > 0 {
+		if n := (g.weapon + step*i + sim.NumWeapons*i) % sim.NumWeapons; g.net.Me.Weapons[n] > 0 {
 			g.weapon = n
 			return
 		}
 	}
+}
+
+// skillKeys son las teclas, o los botones del mando, de las habilidades activas.
+func (g *Game) skillKeys() [3]string {
+	if g.pad.on {
+		return [3]string{"X", "Y", "B"}
+	}
+	return [3]string{"Z", "X", "C"}
 }
 
 // drawSkillBar muestra las habilidades activas y su recarga (en tablet van en los botones).
@@ -116,7 +144,7 @@ func (g *Game) drawSkillBar(screen *ebiten.Image) {
 	if g.touch.on {
 		return
 	}
-	for i, key := range []string{"Z", "X", "C"} {
+	for i, key := range g.skillKeys() {
 		s, ready, ok := g.skillSlot(i)
 		if !ok {
 			continue
@@ -192,6 +220,7 @@ func (g *Game) drawPanel(screen *ebiten.Image) {
 	case tabBeasts:
 		g.drawTabBeasts(screen, x, y)
 	}
+	g.drawPadFocus(screen, x, y)
 }
 
 // plus es el botón de mejorar, apagado si no se puede.
@@ -245,7 +274,7 @@ func (g *Game) drawTabSkills(screen *ebiten.Image, x, y float64) {
 		}
 		name := s.Name
 		if s.Active {
-			name = []string{"Z", "X", "C"}[i] + "  " + name
+			name = g.skillKeys()[i] + "  " + name
 		}
 		c := color.RGBA{255, 255, 255, 255}
 		if me.Skills[id] == 0 {

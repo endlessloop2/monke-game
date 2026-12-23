@@ -37,6 +37,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.drawMonkey(screen, camX, camY, m)
 	}
 	g.drawTarget(screen, camX, camY)
+	g.drawPadAim(screen, camX, camY)
 	g.drawSparks(screen, camX, camY)
 	g.drawHUD(screen)
 	g.drawTouch(screen)
@@ -414,7 +415,9 @@ func (g *Game) drawHUD(screen *ebiten.Image) {
 	if g.selected == 0 {
 		name = sim.Weapons[me.Weapon].Name
 	}
-	label(screen, name, (float64(g.w)-textW(name))/2, y0-17)
+	if !g.panel || !g.pad.on { // ahí va la ayuda del panel con mando
+		label(screen, name, (float64(g.w)-textW(name))/2, y0-17)
+	}
 
 	// Efectos activos.
 	bar := func(y, left float64, c color.RGBA) {
@@ -429,6 +432,9 @@ func (g *Game) drawHUD(screen *ebiten.Image) {
 	center := func(s string, y float64) { label(screen, s, (float64(g.w)-textW(s))/2, y) }
 	if me.NoteTime > 0 {
 		center(me.Note, 62)
+	}
+	if g.ticks < g.pad.noteUntil {
+		center(g.pad.note, 36)
 	}
 	if me.Down {
 		center("¡Te han tumbado! Has perdido tus bananas", 90)
@@ -456,6 +462,11 @@ func (g *Game) drawHUD(screen *ebiten.Image) {
 		}
 		if g.ticks > g.touchStart+12*sim.TickRate {
 			lines = nil
+		}
+	} else if g.pad.on {
+		lines = padHelp
+		if g.hideHelp {
+			lines = []string{"Back: ayuda"}
 		}
 	} else if g.hideHelp {
 		lines = []string{"H: ayuda"}
