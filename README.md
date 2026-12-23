@@ -19,6 +19,7 @@ Trepa, balancéate en lianas, come bananas con superpoderes y dispara cocos.
 - **Doce habilidades**, niveles, mejoras y bestiario.
 - **Seis armas** con rarezas, entre ellas coco-pistola, escopeta de cacahuetes y bazuca de piña.
 - **Enemigos con nivel** y versiones de élite. Resbalan con las cáscaras de banana, igual que tus amigos.
+- **Teclado y ratón, mando o táctil.** Se cambia de uno a otro sobre la marcha, sin configurar nada.
 
 ## Jugar
 
@@ -63,6 +64,34 @@ En tablet, los mandos aparecen al tocar la pantalla, y el panel se abre tocando 
 
 **Bananas:** roja = turbo, azul = salto lunar, verde = escudo, dorada = todo. Curan y dejan cáscara.
 
+### Con mando
+
+Para mandos de tipo Xbox, por USB o Bluetooth. Conéctalo y pulsa un botón: la ayuda en pantalla cambia sola.
+
+| Mando | Acción |
+|---|---|
+| Palanca izquierda | moverse, trepar y balancearse |
+| Palanca derecha | apuntar; suelta, apunta al enemigo más cercano o hacia donde caminas |
+| A | saltar |
+| RT | golpear y romper; con un enemigo encima, solo golpea |
+| LT | colocar un bloque en el primer hueco hacia donde apuntas |
+| X, Y, B | habilidades activas |
+| LB, RB | elegir en la barra |
+| Cruceta izquierda / derecha | cambiar de arma |
+| Cruceta abajo / arriba | comer banana o revivir / gritar |
+| Start (☰) | panel: palanca o cruceta para moverse, A elige, LB y RB cambian de pestaña, B cierra |
+| Back (⧉) | mostrar u ocultar la ayuda |
+
+Si no responde:
+
+- **En el navegador**, los mandos solo funcionan en páginas seguras. Vale `http://127.0.0.1:8080`, pero al entrar por
+  la IP de otro equipo (`make host`) puede que no. En ese caso usa la versión nativa con `-servidor`.
+- **«No reconozco este mando»** significa que no se sabe qué botón es cada cual. Algunos tienen un interruptor de
+  modo: ponlo en XInput o Xbox.
+- **En Linux**, `ls /dev/input/js*` debe mostrar un `js0` al conectarlo.
+
+La versión nativa también compila en Windows, sin `make`: `go run ./cmd/monke -servidor 192.168.1.20:8080 -nombre Ana`.
+
 ## Consola
 
 Se escribe en la terminal del servidor o, dentro del juego, con Intro (solo desde el mismo equipo que el servidor).
@@ -90,7 +119,7 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 | `internal/sim` | reglas del juego; las usan igual servidor y cliente |
 | `internal/server` | partida, guardado y consola |
 | `internal/netplay`, `internal/proto` | red del cliente y mensajes |
-| `internal/client` | dibujo, teclado, ratón, táctil y audio |
+| `internal/client` | dibujo, teclado, ratón, táctil, mando y audio |
 | `assets` | música y efectos de sonido |
 | `internal/sound` | efectos generados por código, de respaldo |
 | `cmd/monke`, `cmd/server` | el juego y el servidor |
