@@ -15,7 +15,7 @@ run: ## Versión nativa en solitario (antes, una vez: make deps)
 	go run ./cmd/monke
 
 test:
-	go test ./internal/world ./internal/sim ./internal/sound ./internal/server ./internal/netplay
+	go test ./assets ./internal/world ./internal/sim ./internal/sound ./internal/server ./internal/netplay
 
 deps: ## Bibliotecas gráficas para la versión nativa en Kubuntu
 	sudo apt install gcc libc6-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libasound2-dev pkg-config
