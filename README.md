@@ -99,7 +99,19 @@ Si no responde:
 
 La versión nativa también compila en Windows, sin `make`: `go run ./cmd/monke -servidor 192.168.1.20:8080 -nombre Ana`.
 
-## Enemigos con manías
+## Enemigos
+
+Cada especie pelea a su manera. Avisan antes de atacar: si lees el aviso, los esquivas.
+
+| Enemigo | Cómo pelea |
+|---|---|
+| Jabalí | escarba y embiste en línea recta. Atropella a los demás enemigos y, si choca con una pared, se queda aturdido |
+| Serpiente | espera quieta y salta si te acercas |
+| Murciélago | duerme en el techo de las cuevas, baja en picado y se aleja |
+
+**Gritar sirve para algo:** despierta murciélagos, espanta a los cobardes y atrae a los jabalíes, por ejemplo hacia un muro.
+
+### Manías
 
 Uno de cada cuatro enemigos tiene una manía, y los de élite siempre. Lo dice el letrero que llevan encima.
 
@@ -152,7 +164,7 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 
 ## Próximamente
 
-- Que cada enemigo pelee a su manera, y animales pacíficos que se pueden adoptar.
+- Animales pacíficos que se pueden adoptar.
 - Altares con oleadas y cofres, noches peligrosas, un huerto y el primer jefe: el Jaguar Sombra.
 - Más adelante: una aldea en el árbol con misiones, más biomas, especies y armas, y mutaciones para los monos.
 - En broma (o no), un cliente para Wii con homebrew.
