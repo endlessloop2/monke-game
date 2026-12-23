@@ -47,6 +47,7 @@ type Game struct {
 	ears      ears
 	sparks    []spark
 	enemies   map[int]smoothed
+	signs     []sign // letreros de enemigos de este fotograma
 	panel     bool
 	fight     int // ticks que quedan de música de combate
 	weapon    int

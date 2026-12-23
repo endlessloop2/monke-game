@@ -66,14 +66,17 @@ func (g *Game) monkeys() []proto.View {
 }
 
 func (g *Game) drawFoes(screen *ebiten.Image, camX, camY float64) {
+	g.signs = g.signs[:0]
 	for _, e := range g.net.Enemies {
 		k, p := sim.EnemyKinds[e.Kind], g.enemies[e.ID]
 		frame := int(p.anim/9) % 2
 		if e.Kind == sim.Bat {
 			frame = g.ticks / 7 % 2
 		}
+		w, h := e.Size()
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Translate(-k.W/2-4, -k.H/2-4)
+		op.GeoM.Scale(w/k.W, h/k.H)
 		if e.Left {
 			op.GeoM.Scale(-1, 1)
 		}
@@ -81,24 +84,17 @@ func (g *Game) drawFoes(screen *ebiten.Image, camX, camY float64) {
 			op.GeoM.Scale(1, -1) // patas arriba
 		}
 		x, y := math.Floor(p.x-camX), math.Floor(p.y-camY)
-		op.GeoM.Translate(x+k.W/2, y+k.H/2)
-		if e.Elite {
+		op.GeoM.Translate(x+w/2, y+h/2)
+		switch {
+		case e.Mood == sim.Fused && g.ticks/4%2 == 0: // parpadea antes de reventar
+			op.ColorScale.Scale(3, 2.4, 1.6, 1)
+		case e.Mood == sim.Angry:
+			op.ColorScale.Scale(1.8, 0.6, 0.5, 1)
+		case e.Elite:
 			op.ColorScale.Scale(1.9, 1.6, 0.6, 1)
 		}
 		screen.DrawImage(g.sprites.enemies[e.Kind][frame], op)
-		if e.Elite || e.HP < 1 {
-			s := "Nv " + itoa(e.Level)
-			if e.Elite {
-				s = "Élite " + s
-			}
-			c := color.RGBA{255, 255, 255, 255}
-			if e.Elite {
-				c = hex("#ffd23f")
-			}
-			colored(screen, s, x+(k.W-textW(s))/2, y-25, c)
-			rect(screen, x, y-8, k.W, 2, color.Black)
-			rect(screen, x, y-8, k.W*e.HP, 2, hex("#e2483d"))
-		}
+		g.drawFoeLabel(screen, e, x, y, w)
 	}
 	for _, h := range g.net.Shots {
 		if h.Weapon == sim.Coconut {
@@ -125,6 +121,52 @@ func (g *Game) drawFoes(screen *ebiten.Image, camX, camY float64) {
 		}
 		vector.StrokeLine(screen, float32(x-h.VX/d*7), float32(y-h.VY/d*7), float32(x), float32(y), 2, hex("#fff1c9"), false)
 	}
+}
+
+// drawFoeLabel escribe encima del enemigo su manía, nivel, vida y humor.
+func (g *Game) drawFoeLabel(screen *ebiten.Image, e proto.EnemyView, x, y, w float64) {
+	center := func(s string, y float64, c color.RGBA) { colored(screen, s, x+(w-textW(s))/2, y, c) }
+	white := color.RGBA{255, 255, 255, 255}
+	if e.Mood == sim.Fused {
+		return
+	}
+	if e.Elite || e.Trait != sim.NoTrait || e.HP < 1 {
+		s, c := "Nv "+itoa(e.Level), white
+		if e.Trait != sim.NoTrait && e.Trait < len(sim.Traits) {
+			t := sim.Traits[e.Trait]
+			s, c = t.Name+" "+s, hex(t.Color)
+		}
+		if e.Elite {
+			s, c = "Élite "+s, hex("#ffd23f")
+		}
+		rect(screen, x, y-8, w, 2, color.Black)
+		rect(screen, x, y-8, w*e.HP, 2, hex("#e2483d"))
+		y = g.freeSign(x+w/2, y-25, textW(s)) + 25
+		center(s, y-25, c)
+	}
+	switch {
+	case e.Loot != world.Air && e.Loot < world.NumTiles:
+		op := &ebiten.DrawImageOptions{}
+		op.GeoM.Translate(x+w/2-world.Size/2, y-41+2*math.Sin(float64(g.ticks)/6))
+		screen.DrawImage(g.sprites.tiles[e.Loot][0], op)
+	case e.Mood == sim.Fleeing, e.Mood == sim.Angry, e.Mood == sim.Alert:
+		s := map[int]string{sim.Fleeing: "¡ay, ay!", sim.Angry: "¡GRRR!", sim.Alert: "¡!"}[e.Mood]
+		center(s, g.freeSign(x+w/2, y-38, textW(s)), white)
+	}
+}
+
+// sign es el hueco que ocupa un letrero ya escrito en este fotograma.
+type sign struct{ x, y, w float64 }
+
+// freeSign sube el letrero hasta que no tape a otro, si hay varios enemigos juntos.
+func (g *Game) freeSign(x, y, w float64) float64 {
+	for i := 0; i < len(g.signs); i++ {
+		if s := g.signs[i]; math.Abs(s.x-x) < (s.w+w)/2 && math.Abs(s.y-y) < 12 {
+			y, i = s.y-12, -1 // y vuelve a mirar los demás
+		}
+	}
+	g.signs = append(g.signs, sign{x, y, w})
+	return y
 }
 
 func (g *Game) drawSparks(screen *ebiten.Image, camX, camY float64) {
