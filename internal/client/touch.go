@@ -134,20 +134,29 @@ func (g *Game) autoAim() (x, y int) {
 	if g.net.Me == nil {
 		return 0, 0
 	}
-	cx, cy := g.net.Me.Center()
-	best := 170.0
-	tx, ty := cx+60, cy
-	if g.net.Me.FacingLeft {
-		tx = cx - 60
+	if x, y, d := g.nearestFoe(); d < math.Inf(1) {
+		return int(x), int(y)
 	}
+	cx, cy := g.net.Me.Center()
+	if g.net.Me.FacingLeft {
+		return int(cx - 60), int(cy)
+	}
+	return int(cx + 60), int(cy)
+}
+
+// nearestFoe es el centro del enemigo a la vista más cercano y su distancia, infinita si no hay.
+func (g *Game) nearestFoe() (x, y, dist float64) {
+	const sight = 170
+	dist = math.Inf(1)
+	cx, cy := g.net.Me.Center()
 	for _, e := range g.net.Enemies {
 		k := sim.EnemyKinds[e.Kind]
 		ex, ey := e.X+k.W/2, e.Y+k.H/2
-		if d := math.Hypot(ex-cx, ey-cy); d < best && g.net.World.Clear(cx, cy, ex, e.Y+1) {
-			best, tx, ty = d, ex, ey
+		if d := math.Hypot(ex-cx, ey-cy); d < min(dist, sight) && g.net.World.Clear(cx, cy, ex, e.Y+1) {
+			x, y, dist = ex, ey, d
 		}
 	}
-	return int(tx), int(ty)
+	return x, y, dist
 }
 
 func (g *Game) classify(x, y float64) finger {

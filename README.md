@@ -19,6 +19,7 @@ Trepa, balancéate en lianas, come bananas con superpoderes y dispara cocos.
 - **Doce habilidades**, niveles, mejoras y bestiario.
 - **Seis armas** con rarezas, entre ellas coco-pistola, escopeta de cacahuetes y bazuca de piña.
 - **Enemigos con nivel** y versiones de élite. Resbalan con las cáscaras de banana, igual que tus amigos.
+- **Teclado y ratón, mando o táctil.** Se cambia de uno a otro sobre la marcha, sin configurar nada.
 
 ## Jugar
 
@@ -63,6 +64,37 @@ En tablet, los mandos aparecen al tocar la pantalla, y el panel se abre tocando 
 
 **Bananas:** roja = turbo, azul = salto lunar, verde = escudo, dorada = todo. Curan y dejan cáscara.
 
+### Con mando
+
+Para mandos de tipo Xbox, por USB o Bluetooth. Conéctalo y pulsa un botón: la ayuda en pantalla cambia sola.
+Los botones de pelea son como en Brawlhalla, y los gatillos quedan para los bloques.
+
+| Mando | Acción |
+|---|---|
+| Palanca izquierda | moverse, trepar y balancearse |
+| A | saltar |
+| X | atacar |
+| Y, B, LB | habilidades activas |
+| RT | romper lo primero que haya hacia donde apuntas |
+| LT | colocar un bloque en el primer hueco hacia donde apuntas |
+| Palanca derecha | apuntar; suelta, atacas al enemigo más cercano o hacia donde caminas |
+| RB | atacar también, para no soltar la palanca derecha |
+| Cruceta izquierda / derecha | elegir en la barra |
+| Cruceta arriba / abajo | cambiar de arma / comer banana o revivir |
+| R3 (pulsar la palanca derecha) | gritar |
+| Start (☰) | panel: palanca o cruceta para moverse, A elige, LB y RB cambian de pestaña, B cierra |
+| Back (⧉) | mostrar u ocultar la ayuda |
+
+Si no responde:
+
+- **En el navegador**, los mandos solo funcionan en páginas seguras. Vale `http://127.0.0.1:8080`, pero al entrar por
+  la IP de otro equipo (`make host`) puede que no. En ese caso usa la versión nativa con `-servidor`.
+- **«No reconozco este mando»** significa que no se sabe qué botón es cada cual. Algunos tienen un interruptor de
+  modo: ponlo en XInput o Xbox.
+- **En Linux**, `ls /dev/input/js*` debe mostrar un `js0` al conectarlo.
+
+La versión nativa también compila en Windows, sin `make`: `go run ./cmd/monke -servidor 192.168.1.20:8080 -nombre Ana`.
+
 ## Consola
 
 Se escribe en la terminal del servidor o, dentro del juego, con Intro (solo desde el mismo equipo que el servidor).
@@ -90,8 +122,9 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 | `internal/sim` | reglas del juego; las usan igual servidor y cliente |
 | `internal/server` | partida, guardado y consola |
 | `internal/netplay`, `internal/proto` | red del cliente y mensajes |
-| `internal/client` | dibujo, teclado, ratón, táctil y audio |
-| `internal/sound`, `assets` | efectos generados y música |
+| `internal/client` | dibujo, teclado, ratón, táctil, mando y audio |
+| `assets` | música y efectos de sonido |
+| `internal/sound` | efectos generados por código, de respaldo |
 | `cmd/monke`, `cmd/server` | el juego y el servidor |
 
 `make test` pasa las pruebas. Más en [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -105,4 +138,4 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 
 ## Licencia
 
-Código bajo [MIT](LICENSE). Música CC0; autores en [CREDITS.md](CREDITS.md).
+Código bajo [MIT](LICENSE). Música y efectos de sonido CC0; autores en [CREDITS.md](CREDITS.md).

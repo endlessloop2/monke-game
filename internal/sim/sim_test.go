@@ -230,3 +230,44 @@ func TestNeverInsideSolid(t *testing.T) {
 		}
 	}
 }
+
+func TestPickWithoutCursor(t *testing.T) {
+	const right, down = 1.0, 1.0
+	w, p := flat()
+	p.Blocks[world.Dirt] = 5
+	check := func(what string, dx, dy float64, placing bool, wantX, wantY int, want bool) {
+		t.Helper()
+		x, y, ok := p.Pick(w, dx, dy, world.Dirt, placing)
+		if ok != want || ok && (x != wantX || y != wantY) {
+			t.Errorf("%s: %d,%d %v; quería %d,%d %v", what, x, y, ok, wantX, wantY, want)
+		}
+	}
+	check("romper al aire", right, 0, false, 0, 0, false)
+	check("romper el suelo", 0, down, false, 20, 20, true)
+	check("poner al lado", right, 0, true, 21, 19, true)
+	check("poner en el suelo macizo", 0, down, true, 0, 0, false)
+
+	w.Set(23, 19, world.Stone)
+	w.Set(24, 19, world.Stone)
+	check("romper la primera pared", right, 0, false, 23, 19, true)
+	w.Set(23, 19, world.Bedrock)
+	check("raíz eterna", right, 0, false, 0, 0, false)
+	w.Set(23, 19, world.Air)
+	w.Set(24, 19, world.Air)
+	w.Set(27, 19, world.Stone)
+	check("pared lejana", right, 0, false, 0, 0, false)
+
+	for y := 17; y < 20; y++ {
+		w.Set(20, y, world.Trunk)
+	}
+	check("trepando, el tronco de arriba y no el propio", 0, -1, false, 20, 17, true)
+
+	for x := 20; x < w.W; x++ { // sin tronco, y con el vacío a la derecha
+		for y := 17; y < w.H; y++ {
+			if x > 20 || y < 20 {
+				w.Set(x, y, world.Air)
+			}
+		}
+	}
+	check("puente desde un borde", 0.707, 0.707, true, 21, 20, true)
+}

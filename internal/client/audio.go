@@ -26,7 +26,8 @@ type speaker struct {
 	tracks    map[string]*audio.Player
 	loaded    chan track
 	loadedSFX chan sfx
-	playing   string // pista que suena
+	playing   string  // pista que suena
+	volume    float64 // de 0 a 1, para fundirla si irrumpe un combate
 	paused    bool
 	lastShout int
 }
@@ -112,7 +113,8 @@ func (s *speaker) load(names ...string) {
 	}
 }
 
-// update espera a que acabe la pista actual antes de cambiar a la siguiente.
+// update deja acabar cada pista antes de pasar a la siguiente. Solo el combate
+// interrumpe: funde la que suena y entra la suya. Se llama en cada tick.
 func (s *speaker) update(want string) {
 	for loading := true; loading; {
 		select {
@@ -140,20 +142,32 @@ func (s *speaker) update(want string) {
 	if s.paused {
 		s.paused = false
 		if p := s.tracks[s.playing]; p != nil {
-			p.SetVolume(musicVolume)
+			p.SetVolume(s.volume * musicVolume)
 			p.Play()
 			return
 		}
 	}
 	if p := s.tracks[s.playing]; p != nil && p.IsPlaying() {
-		return // deja terminar la canción actual antes de cambiar
+		const fade = 1.0 / (0.5 * sim.TickRate)
+		if want != "combate" || s.playing == want || s.tracks[want] == nil {
+			if s.volume < 1 { // el combate acabó a medio fundido
+				s.volume = math.Min(1, s.volume+fade)
+				p.SetVolume(s.volume * musicVolume)
+			}
+			return
+		}
+		if s.volume -= fade; s.volume > 0 {
+			p.SetVolume(s.volume * musicVolume)
+			return
+		}
+		p.Pause()
 	}
 	next := s.pickTrack(want)
 	p := s.tracks[next]
 	if p == nil {
 		return
 	}
-	s.playing = next
+	s.playing, s.volume = next, 1
 	_ = p.Rewind()
 	p.SetVolume(musicVolume)
 	p.Play()

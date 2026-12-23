@@ -534,6 +534,26 @@ func (p *Player) CanPlace(w *world.World, x, y int, t world.Tile) bool {
 	return !(t.Info().Solid && p.Covers(x, y)) // no te encierres dentro de un bloque
 }
 
+// Pick elige la casilla en la dirección dx, dy (unitaria) para quien juega sin cursor:
+// para romper, la primera con algo; para poner t, el primer hueco donde quepa. Se salta
+// las que ocupa el mono, o trepando cortaría su propio tronco.
+func (p *Player) Pick(w *world.World, dx, dy float64, t world.Tile, placing bool) (x, y int, ok bool) {
+	cx, cy := p.Center()
+	for d := 0.0; d <= p.Reach; d += 2 {
+		x, y = world.ToTile(cx+dx*d), world.ToTile(cy+dy*d)
+		if p.Covers(x, y) {
+			continue
+		}
+		if placing && p.CanPlace(w, x, y, t) {
+			return x, y, true
+		}
+		if here := w.At(x, y); here != world.Air {
+			return x, y, !placing && here.Info().Hardness >= 0 && w.In(x, y) && p.InReach(x, y)
+		}
+	}
+	return x, y, false
+}
+
 func (p *Player) place(w *world.World, in Input) {
 	if in.Place && p.CanPlace(w, in.TargetX, in.TargetY, in.Block) {
 		w.Set(in.TargetX, in.TargetY, in.Block)
