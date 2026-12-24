@@ -128,6 +128,7 @@ Uno de cada cuatro enemigos tiene una manía, y los de élite siempre. Lo dice e
 ## Animales
 
 No se pueden matar: si les pegas, huyen. Con una banana (E, a su lado) te acompañan tres minutos y ayudan a su manera.
+Si estás herido, la banana es para ti y no para quien ya te acompaña.
 Con tres bananas al mismo animal **lo adoptas**: se queda contigo y se guarda con tu progreso.
 
 | Animal | Cómo ayuda |

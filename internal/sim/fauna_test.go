@@ -68,7 +68,12 @@ func TestBananaMakesFriendsAndPets(t *testing.T) {
 		if !a.until(4, func() bool { return away(c, p) < 60 }, p) {
 			t.Errorf("%s no sigue a su amigo: a %.0f px", k.Name, away(c, p))
 		}
-		a.Critters[0].X, a.Critters[0].Y = p.X, p.Y
+		c.X, c.Y, p.HP, p.Blocks[world.BananaRed] = p.X, p.Y, 50, 4
+		a.give(p) // herido, te la comes tú
+		if p.HP < 70 || c.fed != 1 {
+			t.Fatalf("%s te quita la banana estando herido: vida %v", k.Name, p.HP)
+		}
+		c.X, c.Y, p.HP = p.X, p.Y, p.MaxHP
 		a.give(p)
 		c.X, c.Y = p.X, p.Y
 		a.give(p)

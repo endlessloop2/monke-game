@@ -151,8 +151,17 @@ func (a *Arena) feed(p *Player, in Input) {
 	best := math.Inf(1)
 	for _, o := range a.Critters {
 		x, y := o.center()
-		wants := o.Owner == nil || o.Owner == p && (!o.Pet || o.Down > 0)
-		if d := dist(p, x, y) - o.W/2; wants && d < math.Min(best, giveRange) {
+		d := dist(p, x, y) - o.W/2
+		if o.Owner != nil && o.Owner != p || d > giveRange {
+			continue
+		}
+		if o.Owner == p && o.Down == 0 { // si estás herido, la banana es para ti
+			if o.Pet || p.HP < p.MaxHP {
+				continue
+			}
+			d += giveRange // antes los que aún no te acompañan
+		}
+		if d < best {
 			c, best = o, d
 		}
 	}
@@ -175,7 +184,11 @@ func (a *Arena) feed(p *Player, in Input) {
 	}
 	c.Owner, c.friend = p, friendTime
 	if left := petCost - c.fed; left > 0 {
-		p.note("¡" + c.kind().Name + " te acompaña! Con " + itoa(left) + " bananas más, se queda para siempre")
+		more := itoa(left) + " bananas"
+		if left == 1 {
+			more = "1 banana"
+		}
+		p.note("¡" + c.kind().Name + " te acompaña! Con " + more + " más, se queda para siempre")
 		return
 	}
 	for _, o := range a.Critters {
