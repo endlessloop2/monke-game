@@ -18,6 +18,14 @@ type EnemyKind struct {
 	Speed  float64 `json:"speed"`
 	W      float64 `json:"w"`
 	H      float64 `json:"h"`
+
+	Sight    float64 `json:"sight"`     // px a los que te ve
+	Reach    float64 `json:"reach"`     // px a los que ataca
+	Windup   float64 `json:"windup"`    // segundos que avisa
+	Rush     float64 `json:"rush"`      // px/s del ataque
+	RushTime float64 `json:"rush_time"` // segundos que dura como mucho
+	Rest     float64 `json:"rest"`      // segundos hasta poder repetir
+	Tip      string  `json:"tip"`       // consejo para el bestiario
 }
 
 const (
@@ -53,7 +61,13 @@ type Enemy struct {
 	killer *Player
 	alert  float64 // segundos en guardia
 	callIn float64 // hasta poder llamar otra vez
-	bitten float64 // a salvo de otro golpe de un furioso
+	bitten float64 // a salvo de otro golpe de uno de los suyos
+
+	Act          int     // ver Roam y siguientes
+	actIn        float64 // segundos que quedan de lo que hace
+	scared       float64 // un grito lo ha espantado
+	hop          float64 // velocidad al saltar un escalón
+	diveX, diveY float64
 }
 
 func (e *Enemy) kind() *EnemyKind { return &EnemyKinds[e.Kind] }
@@ -106,6 +120,9 @@ func (a *Arena) Act(p *Player, in Input, all []*Player) {
 			p.Respawn(a.World)
 		}
 		return
+	}
+	if in.Shout && p.ShoutTime <= dt { // el grito empieza en Player.Step, en este mismo tick
+		a.yell(p.Center())
 	}
 	p.upgrade(in.Upgrade)
 	p.learn(in.Learn - 1)
@@ -241,7 +258,14 @@ func (a *Arena) hit(e *Enemy, by *Player, dmg, push float64) {
 	}
 	dmg = math.Max(1, math.Round(dmg))
 	e.HP -= dmg
-	e.VX, e.VY = push, -110
+	e.VX, e.VY, e.hop = push, -110, 0
+	e.wake()
+	if e.Kind == Bat && e.Act != Roam {
+		e.do(Rest, e.kind().Rest) // el golpe le corta el picado
+	}
+	if by != nil {
+		e.alert = math.Max(e.alert, noticeTime)
+	}
 	x, y := e.center()
 	a.Events = append(a.Events, Event{event, math.Round(x), math.Round(y), int(dmg)})
 	if e.HP <= 0 {
@@ -376,8 +400,11 @@ func (a *Arena) spawnNear(p *Player, players []*Player) {
 		if a.Rng.Float64() < a.Difficulty.tuning().Traits {
 			trait = a.randomTrait()
 		}
-		a.place(kind, level, level > 1 && a.Rng.Float64() < 0.09, trait,
+		e := a.place(kind, level, level > 1 && a.Rng.Float64() < 0.09, trait,
 			float64(x*world.Size)+1, float64((y+1)*world.Size)-EnemyKinds[kind].H)
+		if kind == Bat {
+			a.hang(e, players)
+		}
 		return
 	}
 }
@@ -435,36 +462,30 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 	e.dashed = math.Max(0, e.dashed-dt)
 	e.alert = math.Max(0, e.alert-dt)
 	e.bitten = math.Max(0, e.bitten-dt)
-	if e.Trait == Bossy && e.Stun == 0 {
+	e.actIn = math.Max(0, e.actIn-dt)
+	e.scared = math.Max(0, e.scared-dt)
+	if e.Grounded {
+		e.hop = 0
+	}
+	if e.Trait == Bossy && e.Stun == 0 && e.Act != Asleep {
 		a.call(e, target, d)
 	}
 
 	switch {
 	case e.Stun > 0:
+		e.do(Roam, 0)
 		e.VX = approach(e.VX, 0, 200*dt)
 		e.VY += Monkey.Gravity * dt
 	case e.Kind == Bat:
-		vx, vy := 25*math.Cos(e.phase), 25*math.Sin(e.phase*2.3)
-		if d < 210 || e.alert > 0 && d < alertSight {
-			vx = dx/d*e.pace() + 30*math.Sin(e.phase*5)
-			vy = dy/d*e.pace() + 45*math.Cos(e.phase*7)
-		}
-		e.VX, e.VY = approach(e.VX, vx, 320*dt), approach(e.VY, vy, 320*dt)
-		if math.Abs(e.VX) > 5 {
-			e.Left = e.VX < 0
-		}
+		a.fly(e, d, dx, dy)
 	default:
 		a.walk(e, d, dx, dy)
 	}
 	e.VY = math.Min(e.VY, Monkey.MaxFall)
 
-	hitX := a.slide(e)
-	if hitX && e.Stun == 0 && e.Kind != Bat {
-		if e.Grounded && !a.World.Solid(world.ToTile(e.ahead()), world.ToTile(e.Y+e.H-1)-1) {
-			e.VY = -240 // escalón de un bloque: lo salta
-		} else if e.Grounded {
-			e.Left = !e.Left
-		}
+	want := e.VX
+	if a.slide(e) && e.Stun == 0 {
+		a.bump(e, want)
 	}
 
 	// Las cáscaras también tumban a los enemigos.
@@ -475,10 +496,10 @@ func (a *Arena) stepEnemy(e *Enemy, players []*Player) {
 		a.Events = append(a.Events, Event{Kind: "slip", X: math.Round(cx), Y: math.Round(cy)})
 	}
 
-	if e.Stun > 0 {
+	if e.Stun > 0 || e.Act == Asleep {
 		return
 	}
-	if e.Mood() == Angry {
+	if e.Mood() == Angry || e.Act == Rush && e.Kind == Boar {
 		a.brawl(e)
 	}
 	for _, p := range players {
@@ -501,38 +522,6 @@ func (e *Enemy) ahead() float64 {
 		return e.X - 2
 	}
 	return e.X + e.W + 2
-}
-
-// walk mueve serpientes y jabalíes por el suelo.
-func (a *Arena) walk(e *Enemy, d, dx, dy float64) {
-	speed, sight := e.pace(), 110.0
-	if e.Kind == Boar {
-		speed, sight = 35, 190
-	}
-	if e.alert > 0 {
-		sight = alertSight
-	}
-	chase := d < sight && math.Abs(dy) < 40
-	if e.Mood() == Fleeing {
-		chase = d < 300 // dx ya apunta al otro lado
-	}
-	if chase && math.Abs(dx) > 6 && e.Grounded {
-		e.Left = dx < 0
-		speed = e.pace() // el jabalí embiste
-	}
-	if e.Grounded && !chase {
-		x, y := world.ToTile(e.ahead()), world.ToTile(e.Y+e.H+1)
-		if !a.World.Solid(x, y) && !a.World.Solid(x, y+1) {
-			e.Left = !e.Left // no se tira por un barranco
-		}
-	}
-	if e.Left {
-		speed = -speed
-	}
-	if e.Grounded {
-		e.VX = approach(e.VX, speed, 420*dt)
-	}
-	e.VY += Monkey.Gravity * dt
 }
 
 // slide mueve al enemigo sin atravesar bloques; dice si chocó de lado.

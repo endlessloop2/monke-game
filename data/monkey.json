@@ -13,5 +13,6 @@
   "turbo": 1.7,
   "moon_gravity": 0.45,
   "slip_speed": 260,
-  "slip_seconds": 0.9
+  "slip_seconds": 0.9,
+  "shout_range": 170
 }

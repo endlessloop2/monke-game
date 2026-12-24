@@ -69,7 +69,7 @@ func TestCowardAndThiefFlee(t *testing.T) {
 		}
 		e.HP, e.Stun, p.Inv = e.MaxHP*0.3, 0, 100
 		before := gap(e, p)
-		for i := 0; i < TickRate; i++ {
+		for i := 0; i < 3*TickRate/2; i++ { // puede estar en pleno salto
 			a.Tick([]*Player{p})
 		}
 		if e.Mood() != Fleeing || gap(e, p) < before+25 {

@@ -66,7 +66,7 @@ func (e *Enemy) Mood() int {
 	switch {
 	case e.fuse > 0:
 		return Fused
-	case e.Loot != world.Air:
+	case e.Loot != world.Air, e.scared > 0:
 		return Fleeing
 	case t.At > 0 && e.HP < e.MaxHP*t.At:
 		if e.Trait == Coward {
@@ -166,12 +166,13 @@ func (a *Arena) call(e *Enemy, target *Player, d float64) {
 	for _, o := range a.Enemies {
 		if ox, oy := o.center(); math.Hypot(ox-cx, oy-cy) < t.Range {
 			o.alert = alertTime
+			o.wake()
 		}
 	}
 	a.Events = append(a.Events, Event{Kind: "roar", X: math.Round(cx), Y: math.Round(cy)})
 }
 
-// brawl hace que un furioso golpee también a los enemigos que toca.
+// brawl hace que un furioso, o un jabalí que embiste, golpee también a los enemigos que toca.
 func (a *Arena) brawl(e *Enemy) {
 	for _, o := range a.Enemies {
 		if o == e || o.HP <= 0 || o.bitten > 0 ||

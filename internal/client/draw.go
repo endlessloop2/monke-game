@@ -77,13 +77,16 @@ func (g *Game) drawFoes(screen *ebiten.Image, camX, camY float64) {
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Translate(-k.W/2-4, -k.H/2-4)
 		op.GeoM.Scale(w/k.W, h/k.H)
+		x, y := math.Floor(p.x-camX), math.Floor(p.y-camY)
+		if !e.Stun {
+			g.poseFoe(screen, op, e, x, y, w, h)
+		}
 		if e.Left {
 			op.GeoM.Scale(-1, 1)
 		}
-		if e.Stun {
+		if e.Stun || e.Act == sim.Asleep {
 			op.GeoM.Scale(1, -1) // patas arriba
 		}
-		x, y := math.Floor(p.x-camX), math.Floor(p.y-camY)
 		op.GeoM.Translate(x+w/2, y+h/2)
 		switch {
 		case e.Mood == sim.Fused && g.ticks/4%2 == 0: // parpadea antes de reventar
@@ -123,6 +126,34 @@ func (g *Game) drawFoes(screen *ebiten.Image, camX, camY float64) {
 	}
 }
 
+// poseFoe deforma el dibujo según lo que hace el enemigo, para que se le vea venir.
+func (g *Game) poseFoe(screen *ebiten.Image, op *ebiten.DrawImageOptions, e proto.EnemyView, x, y, w, h float64) {
+	stretch := func(sx, sy float64) { // sin despegar los pies del suelo
+		op.GeoM.Scale(sx, sy)
+		op.GeoM.Translate(0, h*(1-sy)/2)
+	}
+	switch {
+	case e.Act == sim.Asleep:
+		op.GeoM.Scale(0.75, 1)
+	case e.Act == sim.Windup && e.Kind == sim.Snake:
+		stretch(0.7, 1.5)
+	case e.Act == sim.Rush && e.Kind == sim.Snake:
+		stretch(1.2, 0.9)
+	case e.Act == sim.Windup:
+		op.GeoM.Translate(float64(g.ticks/2%2*2)-1, 0)
+	}
+	if e.Kind == sim.Boar && (e.Act == sim.Windup || e.Act == sim.Rush) { // polvo a su espalda
+		back, dir := x, -1.0
+		if e.Left {
+			back, dir = x+w, 1
+		}
+		for i := 0; i < 4; i++ {
+			d := float64((g.ticks+i*5)%16) * 1.4
+			rect(screen, back+dir*d, y+h-3-d/3, 3, 3, hex("#c9a77a"))
+		}
+	}
+}
+
 // drawFoeLabel escribe encima del enemigo su manía, nivel, vida y humor.
 func (g *Game) drawFoeLabel(screen *ebiten.Image, e proto.EnemyView, x, y, w float64) {
 	center := func(s string, y float64, c color.RGBA) { colored(screen, s, x+(w-textW(s))/2, y, c) }
@@ -149,9 +180,13 @@ func (g *Game) drawFoeLabel(screen *ebiten.Image, e proto.EnemyView, x, y, w flo
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Translate(x+w/2-world.Size/2, y-41+2*math.Sin(float64(g.ticks)/6))
 		screen.DrawImage(g.sprites.tiles[e.Loot][0], op)
+	case e.Act == sim.Windup:
+		center("¡!", g.freeSign(x+w/2, y-25, textW("¡!")), hex("#ffd23f"))
+	case e.Act == sim.Asleep:
+		center("zzz"[:1+g.ticks/25%3], y+12, white)
 	case e.Mood == sim.Fleeing, e.Mood == sim.Angry, e.Mood == sim.Alert:
 		s := map[int]string{sim.Fleeing: "¡ay, ay!", sim.Angry: "¡GRRR!", sim.Alert: "¡!"}[e.Mood]
-		center(s, g.freeSign(x+w/2, y-38, textW(s)), white)
+		center(s, g.freeSign(x+w/2, y-25, textW(s)), white)
 	}
 }
 
@@ -177,10 +212,13 @@ func (g *Game) drawSparks(screen *ebiten.Image, camX, camY float64) {
 			rect(screen, x-size/2, y-size/2, size, size, mix(hex("#7a3a1a"), hex("#ffd23f"), s.life/0.6))
 			continue
 		}
-		if s.text == "" { // onda de pisotón o de grito
+		if s.text == "" { // onda de pisotón, de rugido o de grito
 			radius, c := 80.0, hex("#d9a066")
-			if s.kind == "roar" {
+			switch s.kind {
+			case "roar":
 				radius, c = 130, hex("#ffe08a")
+			case "yell":
+				radius, c = sim.Monkey.ShoutRange, hex("#eaf6ff")
 			}
 			vector.StrokeCircle(screen, float32(x), float32(y), float32(radius*(1-s.life/0.5)), 2, c, true)
 			continue

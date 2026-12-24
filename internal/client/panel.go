@@ -306,10 +306,11 @@ func (g *Game) drawTabBeasts(screen *ebiten.Image, x, y float64) {
 		label(screen, fmt.Sprintf("%s: %d    Rango %d", k.Name, me.Kills[i], tier), x+48, yy)
 		if tier < len(sim.KillTiers) {
 			goal := sim.KillTiers[tier]
-			rect(screen, x+48, yy+18, 200, 5, color.RGBA{50, 50, 50, 255})
-			rect(screen, x+48, yy+18, 200*float64(me.Kills[i])/float64(goal), 5, hex("#7fc843"))
-			label(screen, itoa(goal), x+254, yy+12)
+			rect(screen, x+216, yy+6, 66, 5, color.RGBA{50, 50, 50, 255})
+			rect(screen, x+216, yy+6, 66*float64(me.Kills[i])/float64(goal), 5, hex("#7fc843"))
+			label(screen, itoa(goal), x+287, yy)
 		}
+		colored(screen, k.Tip, x+48, yy+15, hex("#ffe08a"))
 	}
 	label(screen, "Lejos y en lo hondo, son de más nivel.", x+8, y+170)
 	label(screen, "Los de élite, dorados, siempre sueltan un arma.", x+8, y+186)

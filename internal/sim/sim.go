@@ -40,6 +40,7 @@ type Stats struct {
 	MoonGravity float64 `json:"moon_gravity"` // multiplica la gravedad con banana azul
 	SlipSpeed   float64 `json:"slip_speed"`
 	SlipSeconds float64 `json:"slip_seconds"`
+	ShoutRange  float64 `json:"shout_range"` // hasta dónde oyen los enemigos sus gritos
 
 	// Salen de la especie y las mejoras, no del archivo.
 	Damage, Knock, Momentum float64 `json:"-"`
