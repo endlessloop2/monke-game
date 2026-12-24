@@ -32,6 +32,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	monkeys := g.monkeys()
 	g.drawSky(screen, camX, camY)
 	g.drawTiles(screen, camX, camY, monkeys)
+	g.drawCritters(screen, camX, camY)
 	g.drawFoes(screen, camX, camY)
 	for _, m := range monkeys {
 		g.drawMonkey(screen, camX, camY, m)
@@ -161,6 +162,9 @@ func (g *Game) drawFoeLabel(screen *ebiten.Image, e proto.EnemyView, x, y, w flo
 	if e.Mood == sim.Fused {
 		return
 	}
+	if e.Ally {
+		heart(screen, x+w/2, y-31, hex("#ff7aa8"))
+	}
 	if e.Elite || e.Trait != sim.NoTrait || e.HP < 1 {
 		s, c := "Nv "+itoa(e.Level), white
 		if e.Trait != sim.NoTrait && e.Trait < len(sim.Traits) {
@@ -182,6 +186,8 @@ func (g *Game) drawFoeLabel(screen *ebiten.Image, e proto.EnemyView, x, y, w flo
 		screen.DrawImage(g.sprites.tiles[e.Loot][0], op)
 	case e.Act == sim.Windup:
 		center("¡!", g.freeSign(x+w/2, y-25, textW("¡!")), hex("#ffd23f"))
+	case e.Mood == sim.Soothed:
+		center("♪", g.freeSign(x+w/2, y-25+2*math.Sin(float64(g.ticks)/9), textW("♪")), hex("#a8f0c0"))
 	case e.Act == sim.Asleep:
 		center("zzz"[:1+g.ticks/25%3], y+12, white)
 	case e.Mood == sim.Fleeing, e.Mood == sim.Angry, e.Mood == sim.Alert:
@@ -212,11 +218,17 @@ func (g *Game) drawSparks(screen *ebiten.Image, camX, camY float64) {
 			rect(screen, x-size/2, y-size/2, size, size, mix(hex("#7a3a1a"), hex("#ffd23f"), s.life/0.6))
 			continue
 		}
+		if s.kind == "love" {
+			heart(screen, x, y, hex("#ff7aa8"))
+			continue
+		}
 		if s.text == "" { // onda de pisotón, de rugido o de grito
 			radius, c := 80.0, hex("#d9a066")
 			switch s.kind {
 			case "roar":
 				radius, c = 130, hex("#ffe08a")
+			case "calm":
+				radius, c = sim.CritterKinds[sim.Capybara].Range, hex("#a8f0c0")
 			case "yell":
 				radius, c = sim.Monkey.ShoutRange, hex("#eaf6ff")
 			}
@@ -528,7 +540,7 @@ func (g *Game) drawHUD(screen *ebiten.Image) {
 		"Clic izq.: golpear y romper    Clic der.: colocar",
 		"F: atacar    R: cambiar de arma    Tab: tu mono",
 		"Z, X, C: habilidades (se aprenden en Tab)",
-		"E: comer banana (¡ojo con la cáscara!)",
+		"E: comer banana, o dársela a un animal que tengas al lado",
 		"Q: sonidos de mono, ¡UH UH AH AH!",
 		"1-0 o rueda: elegir",
 		"M: música    N: sonidos    F11: pantalla    H: ocultar",

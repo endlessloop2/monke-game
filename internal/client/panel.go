@@ -239,6 +239,14 @@ func (g *Game) drawTabMonkey(screen *ebiten.Image, x, y float64) {
 		label(screen, fmt.Sprintf("%s: %d", name, me.Upgrades[i]), x+16, yy)
 		plus(screen, x+panelW-40, yy+1, 14, me.Points > 0)
 	}
+	if kind := sim.CritterByID(me.Pet); kind >= 0 {
+		rect(screen, x+160, y+58, 34, 27, color.RGBA{110, 150, 120, 255}) // los oscuros también se ven
+		op := &ebiten.DrawImageOptions{}
+		op.GeoM.Translate(x+177-sim.CritterKinds[kind].W/2, y+72-sim.CritterKinds[kind].H/2)
+		screen.DrawImage(g.sprites.critters[kind][0], op)
+		s := "Mascota: " + sim.CritterKinds[kind].Name
+		label(screen, s, x+176-textW(s)/2, y+86)
+	}
 	for i, wp := range sim.Weapons {
 		yy := y + 108 + float64(i)*16
 		if i == g.weapon {

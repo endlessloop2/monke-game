@@ -34,10 +34,11 @@ const (
 const spriteW, spriteH = 28, 24
 
 type sprites struct {
-	tiles   [world.NumTiles][variants]*ebiten.Image
-	monkey  map[string]*[numPoses]*ebiten.Image
-	enemies [sim.NumEnemies][2]*ebiten.Image
-	weapons [sim.NumWeapons]*ebiten.Image
+	tiles    [world.NumTiles][variants]*ebiten.Image
+	monkey   map[string]*[numPoses]*ebiten.Image
+	enemies  [sim.NumEnemies][2]*ebiten.Image
+	weapons  [sim.NumWeapons]*ebiten.Image
+	critters [sim.NumCritters][2]*ebiten.Image
 }
 
 func newSprites() *sprites {
@@ -58,6 +59,11 @@ func newSprites() *sprites {
 	for k := range s.enemies {
 		for f := range s.enemies[k] {
 			s.enemies[k][f] = ebiten.NewImageFromImage(paintEnemy(k, f))
+		}
+	}
+	for k := range s.critters {
+		for f := range s.critters[k] {
+			s.critters[k][f] = ebiten.NewImageFromImage(paintCritter(k, f))
 		}
 	}
 	for k := range s.weapons {
