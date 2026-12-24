@@ -141,7 +141,7 @@ func (a *Arena) cast(p *Player, slot int, in Input, all []*Player) {
 	case Stomp:
 		for _, e := range a.Enemies {
 			ex, ey := e.center()
-			if math.Hypot(ex-cx, ey-cy) < 80 && a.sees(cx, cy, e) {
+			if e.Allied == 0 && math.Hypot(ex-cx, ey-cy) < 80 && a.sees(cx, cy, &e.Body) {
 				a.hit(e, p, pow*p.strength(), math.Copysign(120, ex-cx))
 				e.Stun = math.Max(e.Stun, 1.2+0.3*float64(p.Skills[id]))
 			}
@@ -165,7 +165,7 @@ func (a *Arena) dashHits(p *Player) {
 	cx, cy := p.Center()
 	for _, e := range a.Enemies {
 		ex, ey := e.center()
-		if e.dashed == 0 && math.Hypot(ex-cx, ey-cy) < 24 && a.sees(cx, cy, e) {
+		if e.dashed == 0 && math.Hypot(ex-cx, ey-cy) < 24 && a.sees(cx, cy, &e.Body) {
 			e.dashed = 0.4
 			a.hit(e, p, p.power(Dash)*p.strength(), math.Copysign(160, p.VX))
 		}

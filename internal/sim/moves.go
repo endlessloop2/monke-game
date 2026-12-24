@@ -69,7 +69,7 @@ func (e *Enemy) notices(d float64) bool {
 // clearTo indica si nada tapa el camino hasta un punto que está a dx, dy de su centro.
 func (a *Arena) clearTo(e *Enemy, dx, dy float64) bool {
 	x, y := e.center()
-	return a.sees(x+dx, y+dy, e)
+	return a.sees(x+dx, y+dy, &e.Body)
 }
 
 // walk mueve serpientes y jabalíes por el suelo. dx, dy va hacia su presa, a d píxeles.
@@ -251,6 +251,59 @@ func (a *Arena) hang(e *Enemy, players []*Player) {
 		e.Y = top
 		e.do(Asleep, 0)
 	}
+}
+
+// prey es el camino hasta su presa y a cuánto está: el mono en pie más cercano o, si es
+// aliado, el enemigo más cercano. La distancia es infinita si no tiene o está calmado.
+func (a *Arena) prey(e *Enemy, players []*Player) (dx, dy, d float64) {
+	cx, cy := e.center()
+	if e.soothed > 0 {
+		return 0, 0, math.Inf(1)
+	}
+	if e.Allied == 0 {
+		p, d := nearest(players, cx, cy, true)
+		if p == nil {
+			return 0, 0, d
+		}
+		x, y := p.Center()
+		return x - cx, y - cy, d
+	}
+	d = 2 * e.kind().Sight
+	found := false
+	for _, o := range a.Enemies {
+		x, y := o.center()
+		if r := math.Hypot(x-cx, y-cy); o != e && o.HP > 0 && o.Allied == 0 && r < d {
+			dx, dy, d, found = x-cx, y-cy, r, true
+		}
+	}
+	if !found {
+		return 0, 0, math.Inf(1)
+	}
+	return dx, dy, math.Min(d, e.kind().Sight-1) // lo ve aunque esté algo más lejos
+}
+
+// heel hace que un aliado sin nadie a quien atacar vaya con su mono.
+func (a *Arena) heel(e *Enemy) {
+	e.do(Roam, 0)
+	cx, cy := e.center()
+	x, y := e.ally.Center()
+	dx, dy := x-cx, y-35-cy
+	if e.Kind == Bat {
+		e.VX, e.VY = approach(e.VX, clamp(2*dx, 170), 320*dt), approach(e.VY, clamp(2*dy, 170), 320*dt)
+		e.Left = dx < 0
+		return
+	}
+	speed := 0.0
+	if math.Abs(dx) > 45 {
+		e.Left = dx < 0
+		speed = math.Copysign(100, dx)
+	}
+	if e.Grounded {
+		e.VX = approach(e.VX, speed, 420*dt)
+	} else if e.hop != 0 {
+		e.VX = e.hop
+	}
+	e.VY += Monkey.Gravity * dt
 }
 
 // yell es lo que provoca un grito de mono: despierta murciélagos, espanta cobardes y

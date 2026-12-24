@@ -85,6 +85,7 @@ type Fighter struct {
 	RageTime float64
 	AirJump  bool // le queda el doble salto
 	Kills    [NumEnemies]int
+	Pet      string // animal adoptado, ver CritterKinds
 
 	Inv      float64 // invulnerable
 	Cooldown float64

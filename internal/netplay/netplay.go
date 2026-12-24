@@ -48,8 +48,9 @@ type Client struct {
 	Name   string
 	Others []proto.View
 
-	Enemies []proto.EnemyView
-	Shots   []proto.ShotView
+	Enemies  []proto.EnemyView
+	Shots    []proto.ShotView
+	Critters []proto.CritterView
 
 	// Lo ocurrido desde el Tick anterior, para efectos y sonidos.
 	Events  []sim.Event
@@ -237,7 +238,7 @@ func (c *Client) reconcile(s *proto.Snap) {
 			c.World.Set(t.X, t.Y, t.T)
 		}
 	}
-	c.Others, c.Enemies, c.Shots = s.Others, s.Enemies, s.Shots
+	c.Others, c.Enemies, c.Shots, c.Critters = s.Others, s.Enemies, s.Shots, s.Critters
 	c.Events = append(c.Events, s.Events...)
 	me := s.You
 	me.Refresh()

@@ -67,15 +67,23 @@ func Generate(w, h int, seed int64) *World {
 // Grow prueba una casilla al azar: si es el borde inferior de una copa y no hay
 // otra banana cerca, crece una (o un coco). El servidor lo llama a menudo para reponerlas.
 func (w *World) Grow(rng *rand.Rand) {
-	const gap = 4
 	x, y := rng.Intn(w.W), 1+rng.Intn(w.H-1)
-	if w.At(x, y-1) != Leaves || w.At(x, y) != Air {
-		return
+	if w.At(x, y-1) == Leaves {
+		w.DropFruit(rng, x, y)
+	}
+}
+
+// DropFruit pone una banana o un coco al azar en esa casilla, si está vacía y no hay otra
+// fruta cerca. Dice si la puso.
+func (w *World) DropFruit(rng *rand.Rand, x, y int) bool {
+	const gap = 4
+	if !w.In(x, y) || w.At(x, y) != Air {
+		return false
 	}
 	for dy := -gap; dy <= gap; dy++ {
 		for dx := -gap; dx <= gap; dx++ {
 			if w.At(x+dx, y+dy).Fruit() {
-				return
+				return false
 			}
 		}
 	}
@@ -91,6 +99,7 @@ func (w *World) Grow(rng *rand.Rand) {
 		kind = Coconut
 	}
 	w.Set(x, y, kind)
+	return true
 }
 
 // tree planta un árbol: tronco, copa ovalada y lianas en los bordes.

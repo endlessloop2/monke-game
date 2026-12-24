@@ -68,6 +68,14 @@ func TestCommands(t *testing.T) {
 			t.Error("no aparecieron con su manía")
 		}
 	})
+	run("animal tucán Ana Bel", "Ahí va")
+	run("animal gato Ana Bel", "No conozco")
+	run("animal tucan Nadie", "Nadie")
+	with(func() {
+		if c := s.arena.Critters; len(c) == 0 || c[len(c)-1].Kind != sim.Toucan {
+			t.Error("no aparece el tucán")
+		}
+	})
 	run("dificultad", "normal")
 	run("dificultad imposible", "Uso")
 	run("dificultad Difícil", "difícil")

@@ -1,0 +1,4 @@
+[
+  {"id": "capibara", "name": "Capibara", "hp": 60, "speed": 55, "w": 20, "h": 13, "every": 9,  "range": 120, "power": 3.5},
+  {"id": "tucan",    "name": "Tucán",    "hp": 30, "speed": 85, "w": 12, "h": 10, "every": 25, "fly": true}
+]

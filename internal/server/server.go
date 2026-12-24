@@ -260,6 +260,11 @@ func (s *Server) broadcast() {
 				snap.Enemies = append(snap.Enemies, proto.EnemyOf(e))
 			}
 		}
+		for _, k := range s.arena.Critters {
+			if near(k.X, k.Y) {
+				snap.Critters = append(snap.Critters, proto.CritterOf(k))
+			}
+		}
 		for _, h := range s.arena.Shots {
 			if near(h.X, h.Y) {
 				snap.Shots = append(snap.Shots, proto.ShotOf(h))
