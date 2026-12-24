@@ -22,6 +22,9 @@ var Enemies []byte
 //go:embed skills.json
 var Skills []byte
 
+//go:embed fauna.json
+var Fauna []byte
+
 //go:embed traits.json
 var Traits []byte
 

@@ -42,7 +42,7 @@ var padHelp = []string{
 	"RT: romper    LT: colocar",
 	"Palanca der.: apuntar (RB ataca sin soltarla)",
 	"Cruceta a los lados: elegir    Arriba: arma",
-	"Cruceta abajo: comer banana",
+	"Cruceta abajo: comer banana, o dársela a un animal",
 	"Pulsa una palanca hacia dentro: ¡UH UH AH AH!",
 	"Start: tu mono    Back: ocultar",
 }

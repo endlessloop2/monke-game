@@ -51,6 +51,7 @@ const (
 	Fleeing
 	Fused // muerto y a punto de reventar
 	Alert // lo ha llamado un jefe
+	Soothed
 )
 
 const (
@@ -66,6 +67,8 @@ func (e *Enemy) Mood() int {
 	switch {
 	case e.fuse > 0:
 		return Fused
+	case e.soothed > 0:
+		return Soothed
 	case e.Loot != world.Air, e.scared > 0:
 		return Fleeing
 	case t.At > 0 && e.HP < e.MaxHP*t.At:
@@ -138,6 +141,7 @@ func (a *Arena) split(e *Enemy) {
 		h.MaxHP = math.Max(1, math.Round(h.MaxHP*0.35))
 		h.HP, h.damage, h.xp = h.MaxHP, h.damage*0.6, max(1, h.xp/4)
 		h.VX, h.VY, h.Left = side*100, -160, side < 0
+		h.Allied, h.ally = e.Allied, e.ally
 	}
 }
 
@@ -153,12 +157,12 @@ func (a *Arena) burn(e *Enemy, players []*Player) {
 }
 
 // call pone en guardia a los enemigos cercanos cuando un jefe ve a un mono.
-func (a *Arena) call(e *Enemy, target *Player, d float64) {
-	if e.callIn = math.Max(0, e.callIn-dt); e.callIn > 0 || target == nil || d > 190 {
+func (a *Arena) call(e *Enemy, dx, dy, d float64) {
+	if e.callIn = math.Max(0, e.callIn-dt); e.callIn > 0 || d > 190 || e.Allied > 0 {
 		return
 	}
 	cx, cy := e.center()
-	if tx, ty := target.Center(); !a.World.Clear(cx, cy, tx, ty) {
+	if !a.World.Clear(cx, cy, cx+dx, cy+dy) {
 		return
 	}
 	t := &Traits[e.Trait]
@@ -172,15 +176,20 @@ func (a *Arena) call(e *Enemy, target *Player, d float64) {
 	a.Events = append(a.Events, Event{Kind: "roar", X: math.Round(cx), Y: math.Round(cy)})
 }
 
-// brawl hace que un furioso, o un jabalí que embiste, golpee también a los enemigos que toca.
+// brawl hace que un furioso, un aliado o un jabalí que embiste golpee a los enemigos que toca.
+// A un aliado se la devuelven.
 func (a *Arena) brawl(e *Enemy) {
 	for _, o := range a.Enemies {
-		if o == e || o.HP <= 0 || o.bitten > 0 ||
-			o.X >= e.X+e.W || o.X+o.W <= e.X || o.Y >= e.Y+e.H || o.Y+o.H <= e.Y {
+		if o == e || o.HP <= 0 || o.bitten > 0 || e.Allied > 0 && o.Allied > 0 || !e.touches(&o.Body) {
 			continue
 		}
 		o.bitten = 0.6
-		a.hit(o, nil, e.damage, math.Copysign(170, o.X+o.W/2-e.X-e.W/2))
+		away := math.Copysign(170, o.X+o.W/2-e.X-e.W/2)
+		if e.Allied > 0 && e.bitten == 0 && !o.harmless() {
+			e.bitten = 0.9
+			a.hit(e, nil, o.damage/2, -away)
+		}
+		a.hit(o, e.ally, e.damage, away)
 	}
 }
 

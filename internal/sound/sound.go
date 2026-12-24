@@ -35,6 +35,8 @@ func Effects() map[string][]float64 {
 		"snort":   join(mix(noise(0.16, 0.5, 0.2), sweep(0.16, 150, 80, 0.4, 25)), silence(0.05), mix(noise(0.2, 0.5, 0.2), sweep(0.2, 140, 70, 0.4, 25))),
 		"hiss":    noise(0.4, 0.2, 0.9),
 		"squeak":  join(sweep(0.06, 2100, 3000, 0.2, 0), silence(0.03), sweep(0.08, 2300, 3300, 0.2, 0)),
+		"love":    join(sweep(0.07, 780, 780, 0.2, 0), sweep(0.07, 990, 990, 0.2, 0), sweep(0.16, 1320, 1320, 0.2, 7)),
+		"calm":    join(sweep(0.16, 520, 500, 0.16, 5), sweep(0.3, 390, 380, 0.16, 5)),
 		"level":   join(sweep(0.1, 523, 523, 0.25, 0), sweep(0.1, 659, 659, 0.25, 0), sweep(0.1, 784, 784, 0.25, 0), sweep(0.3, 1047, 1047, 0.25, 0)),
 		"down":    sweep(0.9, 440, 90, 0.35, 6),
 		"revive":  join(sweep(0.09, 440, 660, 0.28, 0), sweep(0.14, 660, 990, 0.28, 0)),

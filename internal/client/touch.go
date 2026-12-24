@@ -150,8 +150,8 @@ func (g *Game) nearestFoe() (x, y, dist float64) {
 	dist = math.Inf(1)
 	cx, cy := g.net.Me.Center()
 	for _, e := range g.net.Enemies {
-		if e.Mood == sim.Fused {
-			continue // ya está vencido
+		if e.Mood == sim.Fused || e.Ally {
+			continue // ya está vencido, o de nuestro lado
 		}
 		w, h := e.Size()
 		ex, ey := e.X+w/2, e.Y+h/2

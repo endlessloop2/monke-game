@@ -47,6 +47,7 @@ type Game struct {
 	ears      ears
 	sparks    []spark
 	enemies   map[int]smoothed
+	critters  map[int]smoothed
 	signs     []sign // letreros de enemigos de este fotograma
 	panel     bool
 	fight     int // ticks que quedan de música de combate
@@ -146,18 +147,24 @@ func (g *Game) advance(in sim.Input) error {
 }
 
 func (g *Game) smoothMonkeys() {
-	foes := map[int]smoothed{}
-	for _, e := range g.net.Enemies {
-		p, ok := g.enemies[e.ID]
-		if !ok || math.Hypot(e.X-p.x, e.Y-p.y) > 100 {
-			p.x, p.y = e.X, e.Y
+	glide := func(old map[int]smoothed, id int, x, y float64) smoothed {
+		p, ok := old[id]
+		if !ok || math.Hypot(x-p.x, y-p.y) > 100 {
+			p.x, p.y = x, y
 		}
-		p.anim += math.Abs(e.X - p.x)
-		p.x += (e.X - p.x) * 0.35
-		p.y += (e.Y - p.y) * 0.35
-		foes[e.ID] = p
+		p.anim += math.Abs(x - p.x)
+		p.x += (x - p.x) * 0.35
+		p.y += (y - p.y) * 0.35
+		return p
 	}
-	g.enemies = foes
+	foes, critters := map[int]smoothed{}, map[int]smoothed{}
+	for _, e := range g.net.Enemies {
+		foes[e.ID] = glide(g.enemies, e.ID, e.X, e.Y)
+	}
+	for _, c := range g.net.Critters {
+		critters[c.ID] = glide(g.critters, c.ID, c.X, c.Y)
+	}
+	g.enemies, g.critters = foes, critters
 
 	next := map[int]smoothed{}
 	walk := func(anim float64, v proto.View) float64 {

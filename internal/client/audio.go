@@ -199,7 +199,7 @@ func (g *Game) mood() string {
 	me := g.net.Me
 	cx, cy := me.Center()
 	for _, e := range g.net.Enemies {
-		if e.Act == sim.Asleep {
+		if e.Act == sim.Asleep || e.Ally {
 			continue
 		}
 		if d := math.Hypot(e.X-cx, e.Y-cy); d < 170 || e.Elite && d < 300 {
@@ -341,8 +341,13 @@ func (g *Game) updateSparks() {
 		if e.N > 0 {
 			g.sparks = append(g.sparks, spark{x: e.X, y: e.Y - 12, vy: -28, life: 0.8, text: itoa(e.N), kind: e.Kind})
 		}
-		if e.Kind == "stomp" || e.Kind == "roar" || e.Kind == "yell" {
+		if e.Kind == "stomp" || e.Kind == "roar" || e.Kind == "yell" || e.Kind == "calm" {
 			g.sparks = append(g.sparks, spark{x: e.X, y: e.Y, life: 0.5, kind: e.Kind})
+		}
+		if e.Kind == "love" {
+			for i := -1.0; i <= 1; i++ {
+				g.sparks = append(g.sparks, spark{x: e.X + 9*i, y: e.Y - 8, vx: 12 * i, vy: -26, life: 0.9, kind: "love"})
+			}
 		}
 		if e.Kind == "boom" {
 			for i := 0; i < 26; i++ {

@@ -42,9 +42,10 @@ type Snap struct {
 	Others []View       `json:"others,omitempty"`
 	Tiles  []TileChange `json:"tiles,omitempty"`
 
-	Enemies []EnemyView `json:"enemies,omitempty"`
-	Shots   []ShotView  `json:"shots,omitempty"`
-	Events  []sim.Event `json:"events,omitempty"`
+	Enemies  []EnemyView   `json:"enemies,omitempty"`
+	Shots    []ShotView    `json:"shots,omitempty"`
+	Critters []CritterView `json:"critters,omitempty"`
+	Events   []sim.Event   `json:"events,omitempty"`
 }
 
 type TileChange struct {
@@ -104,6 +105,7 @@ type EnemyView struct {
 	Small bool       `json:"sm,omitempty"`
 	Loot  world.Tile `json:"b,omitempty"` // banana que lleva robada
 	Act   int        `json:"a,omitempty"` // qué hace, ver sim.Roam
+	Ally  bool       `json:"al,omitempty"`
 }
 
 // Size es el tamaño de su caja en píxeles.
@@ -113,6 +115,20 @@ func (e EnemyView) Size() (w, h float64) {
 		return k.W * sim.SmallScale, k.H * sim.SmallScale
 	}
 	return k.W, k.H
+}
+
+// CritterView es un animal pacífico.
+type CritterView struct {
+	ID     int     `json:"id"`
+	Kind   int     `json:"k,omitempty"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Left   bool    `json:"l,omitempty"`
+	Air    bool    `json:"a,omitempty"`
+	Friend int     `json:"f,omitempty"`  // 1 = acompaña a alguien, 2 = es su mascota
+	HP     float64 `json:"hp,omitempty"` // de 0 a 1, si acompaña a alguien
+	Down   bool    `json:"d,omitempty"`
+	Scared bool    `json:"s,omitempty"`
 }
 
 type ShotView struct {
@@ -128,7 +144,16 @@ func round(v, scale float64) float64 { return math.Round(v*scale) / scale }
 func EnemyOf(e *sim.Enemy) EnemyView {
 	return EnemyView{e.ID, e.Kind, round(e.X, 10), round(e.Y, 10),
 		round(max(0, e.HP)/e.MaxHP, 100), e.Left, e.Stun > 0, e.Level, e.Elite,
-		e.Trait, e.Mood(), e.Small, e.Loot, e.Act}
+		e.Trait, e.Mood(), e.Small, e.Loot, e.Act, e.Allied > 0}
+}
+
+func CritterOf(c *sim.Critter) CritterView {
+	v := CritterView{ID: c.ID, Kind: c.Kind, X: round(c.X, 10), Y: round(c.Y, 10), Left: c.Left,
+		Air: !c.Grounded, Friend: c.Friend(), Down: c.Down > 0, Scared: c.Scared()}
+	if v.Friend > 0 {
+		v.HP = round(c.Frac(), 100)
+	}
+	return v
 }
 
 func ShotOf(s *sim.Shot) ShotView {

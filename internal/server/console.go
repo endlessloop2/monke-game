@@ -22,6 +22,7 @@ reiniciar <nombre>: su progreso vuelve a cero
 limpiar: quita todos los enemigos
 enemigo <serpiente|murcielago|jabali> <nombre> [nivel] [elite] [manía]: aparece junto a ese jugador
   manías: explosivo, cobarde, furioso, ladron, doble o jefe
+animal <capibara|tucan> <nombre>: aparece junto a ese jugador
 dificultad [facil|normal|dificil|auto]: cómo salen los enemigos; auto se adapta a cómo les va
 mundo nuevo [semilla]: mundo desde cero; guarda antes una copia
 decir <texto>: aviso para todos
@@ -164,6 +165,22 @@ func (s *Server) command(cmd string, args []string) string {
 			return "Uso: dificultad [facil|normal|dificil|auto]"
 		}
 		return "Dificultad: " + d.String() + ". Vale para los enemigos que salgan desde ahora"
+	case "animal":
+		if len(args) < 2 {
+			return "Uso: animal <tipo> <nombre>"
+		}
+		kind, name := sim.CritterByID(plain(args[0])), strings.Join(args[1:], " ")
+		c := s.find(name)
+		if kind < 0 {
+			return "No conozco a ese animal. Mira «ayuda»"
+		}
+		if c == nil {
+			return unknown(name)
+		}
+		if !s.arena.SummonCritter(kind, c.player) {
+			return "No hay sitio junto a " + c.name
+		}
+		return "¡Ahí va!"
 	case "enemigo":
 		elite, trait := false, sim.NoTrait
 		for len(args) > 2 { // élite y manía, en cualquier orden
