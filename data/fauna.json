@@ -1,4 +1,8 @@
 [
-  {"id": "capibara", "name": "Capibara", "hp": 60, "speed": 55, "w": 20, "h": 13, "every": 9,  "range": 120, "power": 3.5},
-  {"id": "tucan",    "name": "Tucán",    "hp": 30, "speed": 85, "w": 12, "h": 10, "every": 25, "fly": true}
+  {"id": "capibara",  "name": "Capibara",  "hp": 60, "speed": 55, "w": 20, "h": 13, "surface": true, "every": 9,  "range": 120, "power": 3.5},
+  {"id": "tucan",     "name": "Tucán",     "hp": 30, "speed": 85, "w": 12, "h": 10, "surface": true, "every": 25, "fly": true},
+  {"id": "armadillo", "name": "Armadillo", "hp": 70, "speed": 45, "w": 15, "h": 10, "surface": true, "cave": true, "every": 8, "range": 150, "power": 14},
+  {"id": "loro",      "name": "Loro",      "hp": 30, "speed": 95, "w": 10, "h": 10, "surface": true, "every": 1,  "fly": true, "range": 170},
+  {"id": "rana",      "name": "Rana",      "hp": 35, "speed": 60, "w": 11, "h": 9,  "cave": true, "every": 4,  "range": 110, "power": 20},
+  {"id": "perezoso",  "name": "Perezoso",  "hp": 60, "speed": 14, "w": 12, "h": 15, "surface": true, "every": 10, "range": 55,  "power": 2.2}
 ]

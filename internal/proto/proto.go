@@ -129,6 +129,10 @@ type CritterView struct {
 	HP     float64 `json:"hp,omitempty"` // de 0 a 1, si acompaña a alguien
 	Down   bool    `json:"d,omitempty"`
 	Scared bool    `json:"s,omitempty"`
+	Owner  int     `json:"w,omitempty"`  // el jugador al que acompaña
+	Pose   int     `json:"p,omitempty"`  // ver sim.Plain
+	TX     float64 `json:"tx,omitempty"` // hasta dónde llega la lengua
+	TY     float64 `json:"ty,omitempty"`
 }
 
 type ShotView struct {
@@ -147,9 +151,12 @@ func EnemyOf(e *sim.Enemy) EnemyView {
 		e.Trait, e.Mood(), e.Small, e.Loot, e.Act, e.Allied > 0}
 }
 
-func CritterOf(c *sim.Critter) CritterView {
+func CritterOf(c *sim.Critter, owner int) CritterView {
 	v := CritterView{ID: c.ID, Kind: c.Kind, X: round(c.X, 10), Y: round(c.Y, 10), Left: c.Left,
-		Air: !c.Grounded, Friend: c.Friend(), Down: c.Down > 0, Scared: c.Scared()}
+		Air: !c.Grounded, Friend: c.Friend(), Down: c.Down > 0, Scared: c.Scared(), Owner: owner, Pose: c.Pose()}
+	if v.Pose == sim.Licking {
+		v.TX, v.TY = round(c.TongueX, 1), round(c.TongueY, 1)
+	}
 	if v.Friend > 0 {
 		v.HP = round(c.Frac(), 100)
 	}
