@@ -22,6 +22,7 @@ Trepa, balancéate en lianas, come bananas con superpoderes y dispara cocos.
 - **Seis armas** con rarezas, entre ellas coco-pistola, escopeta de cacahuetes y bazuca de piña.
 - **Enemigos con nivel y manías:** explosivos, ladrones, cobardes... y versiones de élite. Resbalan con las cáscaras
   de banana, igual que tus amigos.
+- **Animales pacíficos** que se hacen amigos con una banana, y mascotas que se quedan contigo.
 - **Dificultad** fija o que se adapta sola a cómo les va.
 - **Teclado y ratón, mando o táctil.** Se cambia de uno a otro sobre la marcha, sin configurar nada.
 
@@ -57,7 +58,7 @@ La partida se guarda cada 10 segundos y al cerrar con Ctrl+C, en `partida.db` (`
 | Clic izquierdo / derecho | golpear y romper / colocar |
 | F, R | atacar hacia el ratón, cambiar de arma |
 | Z, X, C | habilidades activas |
-| E | comer banana, o revivir con ella a un amigo caído |
+| E | comer banana, revivir con ella a un amigo caído o dársela a un animal |
 | Tab | panel: mejoras, armas, habilidades y bestiario |
 | 1-0 o rueda | elegir |
 | Q | sonidos de mono: ¡UH UH AH AH! |
@@ -84,7 +85,7 @@ Los botones de pelea son como en Brawlhalla, y los gatillos quedan para los bloq
 | Palanca derecha | apuntar; suelta, atacas al enemigo más cercano o hacia donde caminas |
 | RB | atacar también, para no soltar la palanca derecha |
 | Cruceta izquierda / derecha | elegir en la barra |
-| Cruceta arriba / abajo | cambiar de arma / comer banana o revivir |
+| Cruceta arriba / abajo | cambiar de arma / comer banana, revivir o dársela a un animal |
 | L3 o R3 (pulsar una palanca hacia dentro) | sonidos de mono: ¡UH UH AH AH! |
 | Start (☰) | panel: palanca o cruceta para moverse, A elige, LB y RB cambian de pestaña, B cierra |
 | Back (⧉) | mostrar u ocultar la ayuda |
@@ -124,6 +125,19 @@ Uno de cada cuatro enemigos tiene una manía, y los de élite siempre. Lo dice e
 | Doble | al morir se parte en dos pequeños |
 | Jefe | al verte, llama a los que estén cerca |
 
+## Animales
+
+No se pueden matar: si les pegas, huyen. Con una banana (E, a su lado) te acompañan tres minutos y ayudan a su manera.
+Con tres bananas al mismo animal **lo adoptas**: se queda contigo y se guarda con tu progreso.
+
+| Animal | Cómo ayuda |
+|---|---|
+| Capibara | calma un rato a los enemigos cercanos, menos a los de élite |
+| Tucán | suelta fruta de vez en cuando |
+
+- Hay una mascota por mono. Para cambiarla, adopta otra. Si la tumban, descansa un poco y vuelve; una banana la anima.
+- Una **banana dorada** a un enemigo aturdido lo pone de tu lado un rato.
+
 ## Consola
 
 Se escribe en la terminal del servidor o, dentro del juego, con Intro (solo desde el mismo equipo que el servidor).
@@ -138,6 +152,7 @@ Se escribe en la terminal del servidor o, dentro del juego, con Intro (solo desd
 | `reiniciar <nombre>` | progreso a cero |
 | `limpiar` | quita los enemigos |
 | `enemigo <tipo> <nombre> [nivel] [elite] [manía]` | hace aparecer uno junto a un jugador, por ejemplo `enemigo jabali Ana 3 explosivo` |
+| `animal <tipo> <nombre>` | hace aparecer un animal junto a un jugador, por ejemplo `animal capibara Ana` |
 | `dificultad [facil\|normal\|dificil\|auto]` | cómo salen los enemigos; se guarda con la partida |
 | `mundo nuevo [semilla]` | mundo desde cero; antes guarda una copia del anterior |
 | `decir`, `jugadores`, `expulsar`, `guardar`, `ayuda` | |
@@ -147,7 +162,7 @@ poco al derrotar enemigos y baja cuando tumban a alguien.
 
 ## Meter mano al código
 
-Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habilidades, enemigos, manías, dificultad y bloques). Sin programar.
+Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habilidades, enemigos, manías, animales, dificultad y bloques). Sin programar.
 
 | Carpeta | Qué hay |
 |---|---|
@@ -164,7 +179,7 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 
 ## Próximamente
 
-- Animales pacíficos que se pueden adoptar.
+- Más animales: armadillo, loro, rana y perezoso.
 - Altares con oleadas y cofres, noches peligrosas, un huerto y el primer jefe: el Jaguar Sombra.
 - Más adelante: una aldea en el árbol con misiones, más biomas, especies y armas, y mutaciones para los monos.
 - En broma (o no), un cliente para Wii con homebrew.
