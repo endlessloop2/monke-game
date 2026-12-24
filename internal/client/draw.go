@@ -32,7 +32,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	monkeys := g.monkeys()
 	g.drawSky(screen, camX, camY)
 	g.drawTiles(screen, camX, camY, monkeys)
-	g.drawCritters(screen, camX, camY)
+	g.drawCritters(screen, camX, camY, monkeys)
 	g.drawFoes(screen, camX, camY)
 	for _, m := range monkeys {
 		g.drawMonkey(screen, camX, camY, m)

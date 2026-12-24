@@ -251,6 +251,10 @@ func (s *Server) buries(me *client, in sim.Input) bool {
 }
 
 func (s *Server) broadcast() {
+	ids := map[*sim.Player]int{}
+	for _, c := range s.clients {
+		ids[c.player] = c.id
+	}
 	for _, c := range s.clients {
 		snap := &proto.Snap{Ack: c.ack, You: *c.player, Tiles: s.changes}
 		cx, cy := c.player.Center()
@@ -262,7 +266,7 @@ func (s *Server) broadcast() {
 		}
 		for _, k := range s.arena.Critters {
 			if near(k.X, k.Y) {
-				snap.Critters = append(snap.Critters, proto.CritterOf(k))
+				snap.Critters = append(snap.Critters, proto.CritterOf(k, ids[k.Owner]))
 			}
 		}
 		for _, h := range s.arena.Shots {

@@ -38,7 +38,7 @@ type sprites struct {
 	monkey   map[string]*[numPoses]*ebiten.Image
 	enemies  [sim.NumEnemies][2]*ebiten.Image
 	weapons  [sim.NumWeapons]*ebiten.Image
-	critters [sim.NumCritters][2]*ebiten.Image
+	critters [sim.NumCritters][3]*ebiten.Image
 }
 
 func newSprites() *sprites {

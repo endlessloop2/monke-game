@@ -17,6 +17,10 @@ type CritterKind struct {
 	W     float64 `json:"w"`
 	H     float64 `json:"h"`
 	Fly   bool    `json:"fly"`
+
+	Surface bool `json:"surface"` // dónde aparece
+	Cave    bool `json:"cave"`
+
 	Every float64 `json:"every"` // segundos entre ayudas
 	Range float64 `json:"range"` // px a los que alcanza su ayuda
 	Power float64 `json:"power"` // segundos o daño, según el animal
@@ -26,6 +30,10 @@ type CritterKind struct {
 const (
 	Capybara = iota
 	Toucan
+	Armadillo
+	Parrot
+	Frog
+	Sloth
 	NumCritters
 )
 
@@ -59,6 +67,14 @@ type Critter struct {
 	hop    float64
 	phase  float64
 	lost   float64 // segundos lejos de su dueño
+
+	roll             float64 // segundos que le quedan rodando hacia dir
+	rolledBy         *Player
+	echo, shout      float64 // hasta repetir un grito, y lo que dura
+	lick             float64
+	TongueX, TongueY float64
+	leap             float64 // hasta el próximo salto de rana
+	hang, falling    bool
 }
 
 const (
@@ -99,6 +115,10 @@ func (a *Arena) addCritter(kind int, x, y float64) *Critter {
 
 // SummonCritter pone un animal a unos pasos del jugador, si hay sitio.
 func (a *Arena) SummonCritter(kind int, p *Player) bool {
+	if x, y, ok := a.vineNear(p.X, p.Y, 14, func(float64, float64) bool { return true }); ok && kind == Sloth {
+		a.addCritter(kind, x, y).hang = true
+		return true
+	}
 	x, y, ok := a.beside(p, CritterKinds[kind].W, CritterKinds[kind].H)
 	if ok {
 		a.addCritter(kind, x, y)
@@ -109,14 +129,6 @@ func (a *Arena) SummonCritter(kind int, p *Player) bool {
 func (c *Critter) release() {
 	c.Owner, c.Pet, c.friend, c.fed, c.fedBy, c.Down = nil, false, 0, 0, nil, 0
 	c.HP = c.kind().HP
-}
-
-// startle espanta a un animal suelto. A los que acompañan a alguien no les afecta: en
-// una pelea les caerían golpes sin querer.
-func (c *Critter) startle(fromX float64) {
-	if c.Owner == nil {
-		c.scared, c.fromX, c.perch = 4, fromX, false
-	}
 }
 
 func (a *Arena) event(kind string, x, y float64) {
@@ -171,7 +183,7 @@ func (a *Arena) feed(p *Player, in Input) {
 	p.EatHeld = true
 	x, y := c.center()
 	a.event("love", x, y)
-	c.HP, c.Down, c.scared = c.kind().HP, 0, 0
+	c.HP, c.Down, c.scared, c.roll, c.hang, c.falling = c.kind().HP, 0, 0, 0, false, false
 	if c.Pet {
 		return // solo necesitaba ánimos
 	}
@@ -226,7 +238,7 @@ func (a *Arena) tickFauna(players []*Player) {
 			}
 			c.release()
 		}
-		a.stepCritter(c)
+		a.stepCritter(c, players)
 		x, y := c.center()
 		if _, d := nearest(players, x, y, false); c.Owner != nil || d < forget {
 			keep = append(keep, c)
@@ -266,11 +278,31 @@ func (a *Arena) bringPet(p *Player) {
 
 func (a *Arena) spawnCritter(p *Player, players []*Player) {
 	x, y, ok := a.spot(p, players)
-	if !ok || y > a.World.Surface[x]+2 {
+	if !ok {
 		return
 	}
-	kind := a.Rng.Intn(NumCritters)
+	cave := y > a.World.Surface[x]+2
+	var here []int
+	for i, k := range CritterKinds {
+		if cave && k.Cave || !cave && k.Surface {
+			here = append(here, i)
+		}
+	}
+	if len(here) == 0 {
+		return
+	}
+	kind := here[a.Rng.Intn(len(here))]
 	k := &CritterKinds[kind]
+	if kind == Sloth { // solo donde haya una liana, y sin que se le vea aparecer
+		hidden := func(px, py float64) bool {
+			_, d := nearest(players, px, py, false)
+			return d > spawnMin && world.ToTile(py) <= a.World.Surface[world.ToTile(px)]
+		}
+		if vx, vy, ok := a.vineNear(float64(x*world.Size), float64(y*world.Size), 14, hidden); ok {
+			a.addCritter(kind, vx, vy).hang = true
+		}
+		return
+	}
 	if px, py := float64(x*world.Size)+1, float64((y+1)*world.Size)-k.H; !a.blocked(px, py, k.W, k.H) {
 		a.addCritter(kind, px, py)
 	}
@@ -288,8 +320,8 @@ func (a *Arena) fetch(c *Critter) bool {
 	return false
 }
 
-func (a *Arena) stepCritter(c *Critter) {
-	for _, t := range []*float64{&c.scared, &c.inv, &c.next, &c.turn, &c.Down} {
+func (a *Arena) stepCritter(c *Critter, players []*Player) {
+	for _, t := range []*float64{&c.scared, &c.inv, &c.next, &c.turn, &c.Down, &c.roll, &c.shout, &c.lick, &c.leap} {
 		*t = math.Max(0, *t-dt)
 	}
 	if c.Down > 0 { // tumbado, pero no muerto
@@ -309,13 +341,36 @@ func (a *Arena) stepCritter(c *Critter) {
 			c.release()
 		}
 	}
+	if c.riding() {
+		c.X, c.Y, c.VX, c.VY, c.Left = c.Owner.X, c.Owner.Y+1, 0, 0, c.Owner.FacingLeft
+	}
 	if c.next == 0 {
 		c.next = 0.5
 		if a.help(c) {
 			c.next = c.kind().Every
 		}
 	}
+	if c.echo > 0 {
+		if c.echo -= dt; c.echo <= 0 {
+			x, y := c.center()
+			c.echo, c.shout = 0, 1.2
+			a.yell(x, y)
+			a.event("shout", x, y)
+		}
+	}
+	switch {
+	case c.riding():
+		return
+	case c.hang:
+		a.cling(c)
+		return
+	case c.roll > 0:
+		a.spin(c)
+		return
+	}
 	if c.turn == 0 {
+		x, y := c.center()
+		c.hang = c.Kind == Sloth && c.Grounded && a.World.At(world.ToTile(x), world.ToTile(y)) == world.Vine
 		c.turn = 1.5 + 3*a.Rng.Float64()
 		c.dir = float64(a.Rng.Intn(3) - 1)
 		c.perch = a.Rng.Intn(2) == 0
@@ -324,6 +379,9 @@ func (a *Arena) stepCritter(c *Critter) {
 		a.flutter(c)
 	} else {
 		a.stroll(c)
+	}
+	if c.falling {
+		a.land(c, players)
 	}
 	a.bruise(c)
 }
@@ -366,6 +424,13 @@ func (a *Arena) stroll(c *Critter) {
 	}
 	if c.Grounded {
 		c.hop = 0
+		if c.Kind == Frog { // va a saltos
+			if speed != 0 && c.leap == 0 {
+				c.VY, c.Grounded, c.leap = -190, false, 0.65
+				c.hop = math.Copysign(math.Max(60, 1.3*math.Abs(speed)), speed)
+			}
+			speed = 0
+		}
 		c.VX = approach(c.VX, speed, 600*dt)
 	} else if c.hop != 0 {
 		c.VX = c.hop
@@ -475,6 +540,41 @@ func (a *Arena) help(c *Critter) bool {
 			}
 			ty++
 		}
+	case Armadillo: // rueda por ti; suelto, solo si le pegan
+		if c.Owner == nil {
+			return false
+		}
+		e := a.closest(c, func(e *Enemy) bool { _, ey := e.center(); return math.Abs(ey-y) < 24 })
+		if e == nil {
+			return false
+		}
+		c.curl(math.Copysign(1, e.X+e.W/2-x), c.Owner)
+		return true
+	case Frog: // caza murciélagos; a los de élite solo los hiere
+		e := a.closest(c, func(e *Enemy) bool { return e.Kind == Bat })
+		if e == nil {
+			return false
+		}
+		dmg := k.Power
+		if !e.Elite {
+			dmg = e.HP
+		}
+		c.TongueX, c.TongueY = e.center()
+		c.lick, c.Left = lickTime, c.TongueX < x
+		a.hit(e, c.Owner, dmg, 0)
+		a.event("lick", x, y)
+		return true
+	case Sloth: // a cuestas, da un manotazo sin prisa
+		if c.Owner == nil {
+			return false
+		}
+		e := a.closest(c, func(e *Enemy) bool { return e.Stun == 0 })
+		if e == nil {
+			return false
+		}
+		a.hit(e, c.Owner, 1, math.Copysign(60, e.X+e.W/2-x))
+		e.Stun = math.Max(e.Stun, k.Power)
+		return true
 	}
 	return false
 }

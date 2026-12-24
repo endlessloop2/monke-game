@@ -135,6 +135,10 @@ Con tres bananas al mismo animal **lo adoptas**: se queda contigo y se guarda co
 |---|---|
 | Capibara | calma un rato a los enemigos cercanos, menos a los de élite |
 | Tucán | suelta fruta de vez en cuando |
+| Armadillo | se hace bola y tumba enemigos como bolos; si le pegas, también rueda |
+| Loro | repite tu grito, así que asusta el doble |
+| Rana | caza murciélagos con la lengua (a los de élite solo los hiere); vive en las cuevas |
+| Perezoso | va a tu espalda y aturde a quien se acerque; suelto, duerme en una liana y, si la cortas, cae encima de quien esté debajo |
 
 - Hay una mascota por mono. Para cambiarla, adopta otra. Si la tumban, descansa un poco y vuelve; una banana la anima.
 - Una **banana dorada** a un enemigo aturdido lo pone de tu lado un rato.
@@ -180,7 +184,6 @@ Lo más fácil: los números de `data/*.json` (movimiento, especies, armas, habi
 
 ## Próximamente
 
-- Más animales: armadillo, loro, rana y perezoso.
 - Altares con oleadas y cofres, noches peligrosas, un huerto y el primer jefe: el Jaguar Sombra.
 - Más adelante: una aldea en el árbol con misiones, más biomas, especies y armas, y mutaciones para los monos.
 - En broma (o no), un cliente para Wii con homebrew.

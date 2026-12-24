@@ -45,7 +45,7 @@ func TestCrittersFleeButNeverDie(t *testing.T) {
 		if len(a.Critters) != 1 || c.HP != c.kind().HP {
 			t.Errorf("%s: le ha hecho daño", c.kind().Name)
 		}
-		if away(c, p) < 60 {
+		if kind != Armadillo && away(c, p) < 60 { // el armadillo rueda y rebota
 			t.Errorf("%s no huye: a %.0f px", c.kind().Name, away(c, p))
 		}
 	}

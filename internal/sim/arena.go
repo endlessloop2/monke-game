@@ -150,6 +150,7 @@ func (a *Arena) Act(p *Player, in Input, all []*Player) {
 	}
 	if in.Shout && p.ShoutTime <= dt { // el grito empieza en Player.Step, en este mismo tick
 		a.yell(p.Center())
+		a.echo(p.Center())
 	}
 	p.upgrade(in.Upgrade)
 	p.learn(in.Learn - 1)
@@ -232,7 +233,7 @@ func (a *Arena) attack(p *Player, in Input) {
 		for _, c := range a.Critters {
 			x, y := c.center()
 			if math.Hypot(x-hx, y-hy) < wp.Range*0.6+(c.W+c.H)/4 && a.sees(cx, cy, &c.Body) {
-				c.startle(cx)
+				c.startle(cx, p)
 			}
 		}
 		return
@@ -635,7 +636,7 @@ func (a *Arena) stepShot(s *Shot, players []*Player) {
 	}
 	for _, c := range a.Critters { // los disparos no les hacen nada, pero los asustan
 		if s.X > c.X-6 && s.X < c.X+c.W+6 && s.Y > c.Y-6 && s.Y < c.Y+c.H+6 {
-			c.startle(s.X - s.VX)
+			c.startle(s.X-s.VX, s.owner)
 		}
 	}
 	if impact || s.life <= 0 {
@@ -669,7 +670,7 @@ func (a *Arena) explode(s *Shot, radius float64, players []*Player) {
 	}
 	for _, c := range a.Critters {
 		if x, y := c.center(); math.Hypot(x-s.X, y-s.Y) < 2*radius {
-			c.startle(s.X)
+			c.startle(s.X, s.owner)
 		}
 	}
 	for _, p := range players {

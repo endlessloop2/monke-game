@@ -22,7 +22,7 @@ reiniciar <nombre>: su progreso vuelve a cero
 limpiar: quita todos los enemigos
 enemigo <serpiente|murcielago|jabali> <nombre> [nivel] [elite] [manía]: aparece junto a ese jugador
   manías: explosivo, cobarde, furioso, ladron, doble o jefe
-animal <capibara|tucan> <nombre>: aparece junto a ese jugador
+animal <capibara|tucan|armadillo|loro|rana|perezoso> <nombre>: aparece junto a ese jugador
 dificultad [facil|normal|dificil|auto]: cómo salen los enemigos; auto se adapta a cómo les va
 mundo nuevo [semilla]: mundo desde cero; guarda antes una copia
 decir <texto>: aviso para todos
